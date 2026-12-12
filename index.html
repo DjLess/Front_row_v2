@@ -2465,6 +2465,7 @@ const NPC_PAL25 = [
 { top: '#2e1f47', bottom: '#171024', skin: '#8d5524', hair: '#f8fafc' }, { top: '#3b2314', bottom: '#1c110a', skin: '#f1c27d', hair: '#27272a' },
 { top: '#163038', bottom: '#0b191e', skin: '#d2996c', hair: '#1e293b' }];
 let _seed = 0;
+function worldTag(x, y, text, color) { ctx.save(); ctx.font = `900 ${Math.max(8, Math.round(cellW * 0.19))}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = color; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.fillText(text, x, y - cellW * 1.2); ctx.restore(); }
 function P(col, row) { return projectPoint(col, row, cameraRow); }
 // Escala los tamaños basados en cellW/cellH al tamaño en perspectiva de ese punto
 function setS(p) { cellW = cellH = (viewW / COLS) * p.scale * 0.9; }
@@ -2679,232 +2680,126 @@ palette: Object.assign({ accent: color }, pal), pose: (beatCount + sd) % 4 });
     ctx.restore();
   }
   function renderIndustrialWarehouse(now) {
-    const cfg = getActiveCamParams();
-    const horizonY = viewH * cfg.horizonYRatio;
-    const groundY = viewH * cfg.groundYRatio;
-
-    // 1. Atmósfera de nave industrial oscura con neblina cálida/metálica
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 80);
-    skyGrad.addColorStop(0, '#040507');
-    skyGrad.addColorStop(1, '#0b0d12');
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, viewW, viewH);
-ctx.save(); ctx.globalAlpha = 0.09 + pulseScale * 0.06; ctx.fillStyle = stage.primary; ctx.fillRect(0, horizonY - 70, viewW, 140); ctx.restore();
-
-    // 2. Vigas de techo (Trusses de acero) y focos industriales superiores
-    ctx.save();
-    for (let i = 0; i < 4; i++) {
-      const ty = horizonY * (0.18 + i * 0.22);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-      ctx.lineWidth = 3 - i * 0.4;
-      ctx.beginPath();
-      ctx.moveTo(0, ty);
-      ctx.lineTo(viewW, ty);
-      ctx.stroke();
-
-      // Focos colgantes pulsando al beat
-      for (const lx of [viewW * 0.24, viewW * 0.5, viewW * 0.76]) {
-        ctx.fillStyle = i % 2 === 0 ? stage.primary : stage.secondary;
-        ctx.globalAlpha = 0.25 + pulseScale * 0.55;
-        ctx.beginPath();
-        ctx.arc(lx, ty, 3.5 + pulseScale * 2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.restore();
-
-    // 3. Haces volumétricos de luz estroboscópica desde el escenario
-    ctx.save();
-    for (let i = -2; i <= 2; i++) {
-      const sway = Math.sin(now * 0.0018 + i * 1.1) * viewW * 0.15;
-      ctx.beginPath();
-      ctx.moveTo(viewW * 0.5 + i * 26, horizonY);
-      ctx.lineTo(viewW * 0.5 + i * 95 + sway, groundY + 70);
-      ctx.lineTo(viewW * 0.5 + i * 140 + sway, groundY + 70);
-      ctx.closePath();
-      ctx.fillStyle = i % 2 === 0 ? stage.primary : stage.secondary;
-      ctx.globalAlpha = 0.04 + pulseScale * 0.065;
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // 4. Piso de hormigón y placas metálicas en perspectiva
-    const minRow = Math.max(GOAL_ROW - 1, Math.floor(cameraRow - cfg.visibleDepthRows));
-    const maxRow = Math.min(START_ROW + 2, Math.ceil(cameraRow + 2.0));
-
-    for (let r = minRow; r <= maxRow; r++) {
-      for (let c = 0; c < COLS; c++) {
-        const pTL = projectPoint(c, r, cameraRow);
-        const pTR = projectPoint(c + 1, r, cameraRow);
-        const pBR = projectPoint(c + 1, r + 1, cameraRow);
-        const pBL = projectPoint(c, r + 1, cameraRow);
-
-        if (pBL.y < horizonY - 25 || pTL.y > viewH + 40) continue;
-
-        const isMetalPlate = (r % 4 === 0 && (c === 1 || c === 5));
-        const rgb = indMix((r + c) % 2 === 0 ? stage.floorA : stage.floorB);
-        const beatGlow = pulseScale * 0.06;
-
-        ctx.beginPath();
-        ctx.moveTo(pTL.x, pTL.y);
-        ctx.lineTo(pTR.x, pTR.y);
-        ctx.lineTo(pBR.x, pBR.y);
-        ctx.lineTo(pBL.x, pBL.y);
-        ctx.closePath();
-
-        if (r === GOAL_ROW) {
-          ctx.fillStyle = `rgba(255, 158, 0, ${0.34 + pulseScale * 0.25})`;
-        } else if (isMetalPlate) {
-          ctx.fillStyle = `rgba(71, 85, 105, ${0.42 + beatGlow})`;
-        } else {
-          ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${0.55 + beatGlow})`;
-        }
-        ctx.fill();
-
-        // Juntas de dilatación del concreto
-        ctx.strokeStyle = r === GOAL_ROW ? 'rgba(255, 158, 0, 0.9)' : 'rgba(148, 163, 184, 0.14)';
-        ctx.lineWidth = Math.max(0.6, pBL.scale * 1.1);
-        ctx.stroke();
-
-        // Textura antideslizante en placas metálicas
-        if (isMetalPlate && pBL.scale > 0.35) {
-          ctx.strokeStyle = 'rgba(203, 213, 225, 0.18)';
-          ctx.beginPath();
-          ctx.moveTo((pTL.x + pBL.x) * 0.5, (pTL.y + pBL.y) * 0.5);
-          ctx.lineTo((pTR.x + pBR.x) * 0.5, (pTR.y + pBR.y) * 0.5);
-          ctx.stroke();
-        }
-
-        // Baldosas especiales (charco de aceite/agua o residuo pegajoso)
-        const sp = specialTiles.get(tileKey(c, r));
-        if (sp) {
-          ctx.fillStyle = sp.type === 'slippery' ? 'rgba(56, 189, 248, 0.34)' : 'rgba(163, 230, 53, 0.34)';
-          ctx.fill();
-        }
-      }
-
-      // Franjas amarillas/negras de seguridad industrial cada 10m
-      const stepsFromStart = START_ROW - r;
-      if (stepsFromStart > 0 && stepsFromStart < LEVEL_STEPS && stepsFromStart % 10 === 0) {
-        const pL = projectPoint(0, r + 1, cameraRow);
-        const pR = projectPoint(COLS, r + 1, cameraRow);
-        ctx.save();
-        ctx.strokeStyle = stage.primary;
-        ctx.lineWidth = Math.max(1.2, pL.scale * 2.2);
-        ctx.setLineDash([8, 5]);
-        ctx.beginPath();
-        ctx.moveTo(pL.x, pL.y);
-        ctx.lineTo(pR.x, pR.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = stage.primary;
-        ctx.font = `900 ${Math.max(8, Math.round(11 * pL.scale))}px system-ui`;
-        ctx.textAlign = 'left';
-        ctx.fillText(`▲ SECTOR ${stepsFromStart}m`, pL.x + 6 * pL.scale, pL.y - 3 * pL.scale);
-        ctx.restore();
-      }
-    }
-
-    // 5. Barreras laterales de acero y columnas de hormigón
-    const wallNearL = projectPoint(0, maxRow + 1, cameraRow);
-    const wallFarL = projectPoint(0, GOAL_ROW, cameraRow);
-    const wallNearR = projectPoint(COLS, maxRow + 1, cameraRow);
-    const wallFarR = projectPoint(COLS, GOAL_ROW, cameraRow);
-
-    ctx.save();
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(wallNearL.x, wallNearL.y);
-    ctx.lineTo(wallFarL.x, wallFarL.y);
-    ctx.moveTo(wallNearR.x, wallNearR.y);
-    ctx.lineTo(wallFarR.x, wallFarR.y);
-    ctx.stroke();
-
-    // Tira LED industrial superior sobre las barandillas
-    ctx.strokeStyle = stage.primary;
-    ctx.lineWidth = 2;
-    ctx.shadowColor = stage.primary;
-    ctx.shadowBlur = 10;
-    ctx.beginPath();
-    ctx.moveTo(wallNearL.x, wallNearL.y - 14);
-    ctx.lineTo(wallFarL.x, wallFarL.y - 5);
-    ctx.moveTo(wallNearR.x, wallNearR.y - 14);
-    ctx.lineTo(wallFarR.x, wallFarR.y - 5);
-    ctx.stroke();
-    ctx.restore();
-
-    // Columnas estructurales a lo largo del pasillo
-    for (let r = GOAL_ROW + 2; r <= maxRow; r += 6) {
-      for (const edgeCol of [-0.15, COLS + 0.15]) {
-        const cp = projectPoint(edgeCol, r, cameraRow);
-        if (cp.y < horizonY || cp.y > viewH + 30) continue;
-        const colW = 14 * cp.scale;
-        const colH = 115 * cp.scale;
-        ctx.fillStyle = '#14171f';
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 1.2 * cp.scale;
-        ctx.fillRect(cp.x - colW / 2, cp.y - colH, colW, colH);
-        ctx.strokeRect(cp.x - colW / 2, cp.y - colH, colW, colH);
-
-        // Baliza industrial ámbar en cada columna
-        ctx.fillStyle = stage.primary;
-        ctx.fillRect(cp.x - colW * 0.3, cp.y - colH * 0.65, colW * 0.6, 5 * cp.scale);
-      }
-    }
-
-    // 6. Búnker DJ Industrial en el Front Row (GOAL_ROW - 0.3)
-    const djLeft = projectPoint(0.15, GOAL_ROW - 0.35, cameraRow);
-    const djRight = projectPoint(COLS - 0.15, GOAL_ROW - 0.35, cameraRow);
-    const boothW = djRight.x - djLeft.x;
-    const boothH = Math.max(26, 72 * djLeft.scale);
-    if (djLeft.y > -boothH && djLeft.y < viewH) {
-      ctx.save();
-      // Estructura metálica oscura
-      ctx.fillStyle = '#0c0e14';
-      ctx.strokeStyle = stage.primary;
-      ctx.lineWidth = 2.5;
-      ctx.shadowColor = stage.primary;
-      ctx.shadowBlur = 14;
-      ctx.beginPath();
-      ctx.roundRect(djLeft.x, djLeft.y - boothH, boothW, boothH, 4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-
-      // Ventiladores industriales giratorios a los lados de la cabina
-      const fanR = boothH * 0.34;
-      for (const fx of [djLeft.x + fanR * 1.4, djRight.x - fanR * 1.4]) {
-        const fy = djLeft.y - boothH * 0.5;
-        ctx.beginPath();
-        ctx.arc(fx, fy, fanR, 0, Math.PI * 2);
-        ctx.strokeStyle = '#475569';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        for (let b = 0; b < 4; b++) {
-          const ang = now * 0.008 + (b * Math.PI) / 2;
-          ctx.beginPath();
-          ctx.moveTo(fx, fy);
-          ctx.lineTo(fx + Math.cos(ang) * fanR * 0.85, fy + Math.sin(ang) * fanR * 0.85);
-          ctx.stroke();
-        }
-      }
-
-      // DJ proporcionado tras la mesa
-      drawProportionedHuman25D((djLeft.x + djRight.x) / 2, djLeft.y - boothH * 0.78, djLeft.scale * 0.92, {
-        archetype: 'techwear',
-        palette: { top: '#090a0f', bottom: '#090a0f', accent: stage.secondary, skin: '#e0ac69', hair: '#111' },
-        bounce: Math.abs(Math.sin(now * 0.01)) * 5,
-        pose: beatCount % 4
-      });
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = `900 ${Math.max(8, Math.round(11 * djLeft.scale))}px system-ui`;
-      ctx.textAlign = 'center';
-      ctx.fillText(`⚡ FRONT ROW • ${stage.name}`, viewW * 0.5, djLeft.y - boothH * 0.32);
-      ctx.restore();
-    }
-  }
+const cfg = getActiveCamParams(), W = viewW, H = viewH, beat = pulseScale;
+const horizonY = H * cfg.horizonYRatio, vx = W / 2;
+const Q = (c, r) => projectPoint(c, r, cameraRow);
+const PAL = [stage.primary, '#22d3ee', '#ff2bd6', '#ffb020', '#22ff44'];
+const line = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+const minRow = Math.max(GOAL_ROW - 1, Math.floor(cameraRow - cfg.visibleDepthRows));
+const maxRow = Math.min(START_ROW + 2, Math.ceil(cameraRow + 2.0));
+// 1. Fondo oscuro + resplandor del nivel en el horizonte
+let g = ctx.createLinearGradient(0, 0, 0, horizonY + H * 0.12);
+g.addColorStop(0, '#040507'); g.addColorStop(0.7, '#0b0d12'); g.addColorStop(1, '#12151c');
+ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+ctx.save(); ctx.fillStyle = stage.primary;
+for (let k = 0; k < 5; k++) { ctx.globalAlpha = (0.02 + beat * 0.012) * (5 - k); const hh = 18 + k * 20; ctx.fillRect(0, horizonY - hh, W, hh * 2); }
+ctx.restore();
+// 2. Techo: cabios, cerchas y vigas
+ctx.save(); ctx.lineCap = 'butt';
+for (const f of [-0.1, 0.22, 0.5, 0.78, 1.1]) { ctx.strokeStyle = '#10131a'; ctx.lineWidth = 6; line(vx, horizonY, W * f, -20); ctx.strokeStyle = '#1c222d'; ctx.lineWidth = 1.4; line(vx, horizonY, W * f, -20); }
+[0.06, 0.16, 0.28, 0.42, 0.58, 0.74, 0.88].forEach(q => {
+const y = horizonY * q, hw = W * 0.95 * (1 - q) + 8, th = 7 * (1 - q) + 1.5;
+ctx.strokeStyle = '#161a22'; ctx.lineWidth = th; line(vx - hw, y, vx + hw, y);
+ctx.strokeStyle = '#2a3140'; ctx.lineWidth = Math.max(0.6, th * 0.25); line(vx - hw, y - th * 0.5, vx + hw, y - th * 0.5);
+});
+ctx.restore();
+// 3. Barras LED en perspectiva + focos con haz
+[[0.03, 0], [0.17, 1], [0.31, 2], [0.45, 3]].forEach(([fx, ci]) => {
+for (const side of [-1, 1]) {
+const sx = side < 0 ? W * fx : W * (1 - fx), sy = -10, col = PAL[ci], flick = 0.75 + beat * 0.25 + 0.1 * Math.sin(now * 0.004 + ci * 2 + side);
+const at = t => [sx + (vx - sx) * t, sy + (horizonY - sy) * t];
+const [ax, ay] = at(0.02), [bx, by] = at(0.8);
+ctx.save(); ctx.fillStyle = col;
+for (const [m, al] of [[2.6, 0.16], [1, 0.95]]) { ctx.globalAlpha = al * flick; ctx.beginPath(); ctx.moveTo(ax - 8 * m * 0.5, ay); ctx.lineTo(ax + 8 * m * 0.5, ay); ctx.lineTo(bx + 1.6 * m * 0.5, by); ctx.lineTo(bx - 1.6 * m * 0.5, by); ctx.closePath(); ctx.fill(); }
+ctx.restore();
+if (ci >= 1) for (const t of [0.4, 0.58]) {
+const [lx, ly] = at(t), sz = 14 * (1 - t) + 3, tx = lx + (vx - lx) * 0.25, ty = horizonY + H * 0.1;
+ctx.fillStyle = `rgba(200,220,255,${0.05 + beat * 0.03})`; ctx.beginPath(); ctx.moveTo(lx - sz * 0.3, ly + sz); ctx.lineTo(lx + sz * 0.3, ly + sz); ctx.lineTo(tx + sz * 1.8, ty); ctx.lineTo(tx - sz * 1.8, ty); ctx.closePath(); ctx.fill();
+ctx.fillStyle = '#0a0b0f'; ctx.fillRect(lx - sz / 2, ly, sz, sz * 1.1);
+}
+}
+});
+// 5. Losas exteriores, pilares de acero y balcones
+const slab = (c0, c1) => { const a = Q(c0, GOAL_ROW - 2), b = Q(c1, GOAL_ROW - 2), c = Q(c1, maxRow + 1.5), d = Q(c0, maxRow + 1.5); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fillStyle = '#151a22'; ctx.fill(); };
+slab(-5, 0); slab(COLS, COLS + 5);
+const rails = { '-1': [], '1': [] };
+for (let r = Math.ceil(minRow / 6) * 6; r <= maxRow; r += 6) for (const side of [-1, 1]) {
+const p = Q(side < 0 ? -1.1 : COLS + 1.1, r), h = 300 * p.scale, w = 9 * p.scale;
+ctx.save(); ctx.strokeStyle = '#1a1f29'; ctx.lineWidth = Math.max(1, 3 * p.scale);
+line(p.x - w, p.y, p.x - w, p.y - h); line(p.x + w, p.y, p.x + w, p.y - h);
+if (p.scale > 0.3) for (let k = 0; k < 6; k++) { const y1 = p.y - h * k / 6, y2 = p.y - h * (k + 1) / 6; line(p.x - w, y1, p.x + w, y2); line(p.x + w, y1, p.x - w, y2); }
+ctx.fillStyle = '#12151c'; ctx.fillRect(p.x - w * 1.6, p.y - h - 4 * p.scale, w * 3.2, 5 * p.scale); ctx.restore();
+rails[side].push([p.x, p.y - h * 0.32, p.scale]);
+}
+ctx.save(); ctx.strokeStyle = '#2b3342';
+[-1, 1].forEach(sd => { const pts = rails[sd]; if (pts.length < 2) return; ctx.lineWidth = Math.max(1, 2.2 * pts[0][2]); ctx.beginPath(); pts.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke(); });
+ctx.restore();
+// 6. Escenario del DJ: pantalla LED y cabina
+{
+const sA = Q(0, GOAL_ROW - 1.8), sB = Q(COLS, GOAL_ROW - 1.8), sC = Q(COLS, GOAL_ROW), sD = Q(0, GOAL_ROW), sc = sA.scale, span = sB.x - sA.x;
+ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.lineTo(sC.x, sC.y); ctx.lineTo(sD.x, sD.y); ctx.closePath();
+ctx.fillStyle = '#0f1218'; ctx.fill(); ctx.strokeStyle = stage.primary; ctx.lineWidth = Math.max(1, 2 * sc); ctx.stroke();
+const scrX = sA.x + span * 0.12, scrW = span * 0.76, scrH = 80 * sc;
+ctx.fillStyle = '#05060a'; ctx.fillRect(scrX, sA.y - scrH, scrW, scrH);
+ctx.save(); ctx.fillStyle = stage.primary;
+for (let k = 0; k < 14; k++) { const hh = scrH * (0.2 + 0.7 * Math.abs(Math.sin(now * 0.004 + k * 0.8))) * (0.6 + beat * 0.5); ctx.globalAlpha = 0.55; ctx.fillRect(scrX + scrW * (k + 0.15) / 14, sA.y - hh, scrW / 14 * 0.7, hh); }
+ctx.restore();
+const bx0 = sA.x + span * 0.36, bw = span * 0.28, byy = (sA.y + sD.y) / 2, bh = 28 * sc;
+ctx.fillStyle = '#141821'; ctx.fillRect(bx0, byy - bh, bw, bh); ctx.strokeStyle = stage.primary; ctx.lineWidth = Math.max(1, 1.6 * sc); ctx.strokeRect(bx0, byy - bh, bw, bh);
+if (sc > 0.3) { ctx.fillStyle = '#f8fafc'; ctx.font = `900 ${Math.max(8, Math.round(10 * sc))}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(`⚡ FRONT ROW • ${stage.name}`, bx0 + bw / 2, byy - bh - 4 * sc); }
+}
+// 7. Pista: casillas en tonos oliva / esmeralda / petróleo / pizarra
+const TILE = [[20, 24, 28], [20, 24, 28], [22, 26, 31], [52, 70, 34], [36, 82, 60], [30, 60, 78], [44, 48, 60], [20, 24, 28], [24, 28, 34]];
+for (let r = minRow; r <= maxRow; r++) {
+for (let c = 0; c < COLS; c++) {
+const pTL = Q(c, r), pTR = Q(c + 1, r), pBR = Q(c + 1, r + 1), pBL = Q(c, r + 1);
+if (pBL.y < horizonY - 25 || pTL.y > H + 40) continue;
+const hsh = ((r * 73856093) ^ (c * 19349663)) >>> 0, kind = hsh % 9, base = TILE[kind], fa = stage.floorA, glow = kind > 2 ? beat * 14 : beat * 5;
+const col = [0, 1, 2].map(k => Math.min(255, base[k] + (fa[k] - base[k]) * 0.16 + glow) | 0);
+ctx.beginPath(); ctx.moveTo(pTL.x, pTL.y); ctx.lineTo(pTR.x, pTR.y); ctx.lineTo(pBR.x, pBR.y); ctx.lineTo(pBL.x, pBL.y); ctx.closePath();
+ctx.fillStyle = r === GOAL_ROW ? `rgba(255, 158, 0, ${0.34 + beat * 0.25})` : `rgb(${col[0]},${col[1]},${col[2]})`; ctx.fill();
+ctx.strokeStyle = r === GOAL_ROW ? 'rgba(255, 158, 0, 0.9)' : 'rgba(148, 163, 184, 0.13)'; ctx.lineWidth = Math.max(0.6, pBL.scale * 1.1); ctx.stroke();
+const sp = specialTiles.get(tileKey(c, r));
+if (sp) { ctx.fillStyle = sp.type === 'slippery' ? 'rgba(56, 189, 248, 0.38)' : 'rgba(163, 230, 53, 0.38)'; ctx.fill(); }
+}
+const stepsFromStart = START_ROW - r;
+if (stepsFromStart > 0 && stepsFromStart < LEVEL_STEPS && stepsFromStart % 10 === 0) {
+const pL = Q(0, r + 1), pR = Q(COLS, r + 1);
+ctx.save(); ctx.strokeStyle = stage.primary; ctx.lineWidth = Math.max(1.2, pL.scale * 2.2); ctx.setLineDash([8, 5]); line(pL.x, pL.y, pR.x, pR.y); ctx.setLineDash([]);
+ctx.fillStyle = stage.primary; ctx.font = `900 ${Math.max(8, Math.round(11 * pL.scale))}px system-ui`; ctx.textAlign = 'left'; ctx.fillText(`▲ SECTOR ${stepsFromStart}m`, pL.x + 6 * pL.scale, pL.y - 3 * pL.scale); ctx.restore();
+}
+// bocinas junto a la pista
+if (r % 4 === 1) for (const cc of [-0.55, COLS + 0.55]) {
+const p = Q(cc, r + 0.5), w = 26 * p.scale, h = 62 * p.scale;
+ctx.fillStyle = '#0d0f14'; ctx.strokeStyle = '#2b3342'; ctx.lineWidth = Math.max(1, 1.5 * p.scale); ctx.fillRect(p.x - w / 2, p.y - h, w, h); ctx.strokeRect(p.x - w / 2, p.y - h, w, h);
+ctx.fillStyle = stage.primary; ctx.globalAlpha = 0.9; ctx.fillRect(p.x - w * 0.3, p.y - h * 0.72, w * 0.6, h * 0.06); ctx.globalAlpha = 1;
+}
+}
+// bordes luminosos de la pista
+ctx.save(); ctx.lineJoin = 'round'; ctx.strokeStyle = stage.primary;
+for (const [w, al] of [[10, 0.16], [5, 0.35], [1.8, 0.95]]) {
+ctx.globalAlpha = al * (0.8 + beat * 0.3); ctx.lineWidth = w * 0.8;
+for (const cc of [0, COLS]) { ctx.beginPath(); for (let r = minRow; r <= maxRow + 1; r++) { const p = Q(cc, r); r === minRow ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); } ctx.stroke(); }
+}
+ctx.restore();
+// 4. Láseres cruzados (aditivos)
+ctx.save(); ctx.globalCompositeOperation = 'lighter';
+for (let i = 0; i < 8; i++) {
+const side = i % 2 ? 1 : -1, col = PAL[i % PAL.length], sx = vx + side * W * (0.14 + 0.04 * (i % 4)), sy = horizonY - H * (0.05 + 0.015 * (i % 3));
+const sweep = Math.sin(now * 0.0007 + i * 1.3), tx = vx - side * W * (0.35 + 0.35 * (0.5 + 0.5 * sweep)), ty = horizonY + H * (0.1 + 0.05 * ((i + 1) % 3));
+const ex = sx + (tx - sx) * 1.6, ey = sy + (ty - sy) * 1.6;
+ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'round';
+ctx.globalAlpha = 0.13 + beat * 0.09; ctx.lineWidth = 9; line(sx, sy, ex, ey);
+ctx.globalAlpha = 0.45 + beat * 0.25; ctx.lineWidth = 1.6; line(sx, sy, ex, ey);
+ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill();
+}
+for (let i = 0; i < 12; i++) { const lx = vx + (i - 5.5) * W * 0.075; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(now * 0.006 + i); ctx.fillStyle = PAL[i % PAL.length]; ctx.beginPath(); ctx.arc(lx, horizonY - H * 0.045, 2.6, 0, Math.PI * 2); ctx.fill(); }
+ctx.restore();
+// bruma al fondo
+const hz = ctx.createLinearGradient(0, horizonY - 4, 0, horizonY + H * 0.16);
+hz.addColorStop(0, 'rgba(11,13,18,0.75)'); hz.addColorStop(1, 'rgba(11,13,18,0)');
+ctx.fillStyle = hz; ctx.fillRect(0, horizonY - 4, W, H * 0.16 + 4);
+}
 
 let isPlaying = false;
 let isPaused = false;
@@ -6077,6 +5972,7 @@ if (flipX) ctx.scale(-1, 1);
 const prevSmooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
 ctx.drawImage(sf.img, sf.sx, sf.sy, sf.sw, sf.sh, -spSize / 2, -spSize / 2, spSize, spSize);
 ctx.imageSmoothingEnabled = prevSmooth; ctx.restore();
+worldTag(px, py, 'YOU', '#ff9e00');
 } else {
 drawProportionedHuman25D(px, py + cellW * 0.3, (cellW * 1.3 / 76), { archetype: 'player',
 palette: { top: '#181b24', bottom: '#0d0f14', accent: stage.primary, skin: '#f1c27d', hair: '#1e293b' },
@@ -6445,6 +6341,7 @@ const _p = P(g.visualCol + 0.5, g.row + 0.5); setS(_p); const cx = _p.x, cy = _p
 if (!SPRITES.drawNpc('guards', cx, cy, npcSize(), npcVariant(g.row, 0), g.dir > 0 ? 'right' : 'left')) {
 drawFallbackHuman(cx, cy, '#ff2a55', 'guard');
 }
+worldTag(cx, cy, 'SECURITY', '#ff5a4a');
 });
 cellW = _cw0; cellH = _ch0;
 // (pendientes de versión 2.5D: drawTutorialWall, drawTutorialGuides, drawSecretRoomSign)
