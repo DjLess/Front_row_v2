@@ -1643,9 +1643,9 @@ Reach the <strong>Front Row (50m)</strong> on the beat while managing <strong>Hy
 <button type="button" class="npc-config-trigger" id="goToHubBtn">🏠 Go to Hub</button>
 <button type="button" class="npc-config-trigger" id="openNpcSubmenuBtn">⚙️ NPCs &amp; Bass</button>
 <button type="button" class="npc-config-trigger" id="replayTutorialBtn" style="grid-column: 1 / -1;">🎓 Replay Tutorial</button>
-<label class="cam-slider" style="grid-column: 1 / -1;"><span>📷 CAMERA HEIGHT <b id="camHeightVal"></b></span><input type="range" id="camHeightSlider" min="0" max="1" step="0.01" value="0.5"></label>
-<label class="cam-slider" style="grid-column: 1 / -1;"><span>🔍 PLAYER ZOOM <b id="camZoomVal"></b></span><input type="range" id="camZoomSlider" min="1" max="2" step="0.01" value="1"></label>
-<label class="cam-slider" style="grid-column: 1 / -1;"><span>🌅 HORIZON HEIGHT <b id="camHorizonVal"></b></span><input type="range" id="camHorizonSlider" min="0.05" max="0.4" step="0.01" value="0.21"></label>
+<label class="cam-slider" style="grid-column: 1 / -1;"><span>📷 CAMERA HEIGHT <b id="camHeightVal"></b></span><input type="range" id="camHeightSlider" min="0" max="1" step="0.01" value="0"></label>
+<label class="cam-slider" style="grid-column: 1 / -1;"><span>🔍 PLAYER ZOOM <b id="camZoomVal"></b></span><input type="range" id="camZoomSlider" min="1" max="2" step="0.01" value="1.46"></label>
+<label class="cam-slider" style="grid-column: 1 / -1;"><span>🌅 HORIZON HEIGHT <b id="camHorizonVal"></b></span><input type="range" id="camHorizonSlider" min="0.05" max="0.4" step="0.01" value="0.4"></label>
 </div>
 </div>
 </div>
@@ -2409,8 +2409,8 @@ resizeCanvas();
 const CAM_STD = { horizonYRatio: 0.21, groundYRatio: 0.90, nearHalfWidthRatio: 0.45, farHalfWidthRatio: 0.145, visibleDepthRows: 15.5, playerOffsetFromCam: 2.3, k: 0.135 };
 const CAM_AERIAL = { horizonYRatio: 0.10, groundYRatio: 0.95, nearHalfWidthRatio: 0.35, farHalfWidthRatio: 0.21, visibleDepthRows: 34.0, playerOffsetFromCam: 6.5 };
 let aerialBlend = 0;
-const camPrefs = { height: 0.5, horizon: 0.21, zoom: 1 };
-try { Object.assign(camPrefs, JSON.parse(localStorage.getItem('rotc_cam_v1') || '{}')); } catch (e) {}
+const camPrefs = { height: 0, horizon: 0.4, zoom: 1.46 };
+try { Object.assign(camPrefs, JSON.parse(localStorage.getItem('rotc_cam_v2') || '{}')); } catch (e) {}
 function applyCamPrefs() {
 const h = Math.max(0, Math.min(1, +camPrefs.height || 0));
 CAM_STD.horizonYRatio = Math.max(0.05, Math.min(0.4, +camPrefs.horizon || 0.21));
@@ -2423,7 +2423,7 @@ const hv = document.getElementById('camHeightVal'), zv = document.getElementById
 if (!hs || !zs) return;
 hs.value = camPrefs.height; zs.value = camPrefs.horizon;
 const sync = () => { hv.textContent = Math.round(camPrefs.height * 100) + '%'; zv.textContent = Math.round(camPrefs.horizon * 100) + '%'; };
-const save = () => { applyCamPrefs(); sync(); try { localStorage.setItem('rotc_cam_v1', JSON.stringify(camPrefs)); } catch (e) {} };
+const save = () => { applyCamPrefs(); sync(); try { localStorage.setItem('rotc_cam_v2', JSON.stringify(camPrefs)); } catch (e) {} };
 hs.addEventListener('input', () => { camPrefs.height = +hs.value; save(); });
 zs.addEventListener('input', () => { camPrefs.horizon = +zs.value; save(); });
 sync();
@@ -2433,7 +2433,7 @@ const zs = document.getElementById('camZoomSlider'), zv = document.getElementByI
 if (!zs) return;
 zs.value = camPrefs.zoom;
 const sync = () => { zv.textContent = (+camPrefs.zoom).toFixed(2) + 'x'; };
-zs.addEventListener('input', () => { camPrefs.zoom = +zs.value; sync(); try { localStorage.setItem('rotc_cam_v1', JSON.stringify(camPrefs)); } catch (e) {} });
+zs.addEventListener('input', () => { camPrefs.zoom = +zs.value; sync(); try { localStorage.setItem('rotc_cam_v2', JSON.stringify(camPrefs)); } catch (e) {} });
 sync();
 })();
 function lerp25(a, b, t) { return a + (b - a) * t; }
@@ -6083,7 +6083,7 @@ const wob = Math.sin(now * 0.015) * 4;
 ctx.translate(wob, 0);
 }
 const _camCfg = getActiveCamParams();
-{ const _zp = P(player.visualX + 0.5, player.visualY + 0.5), _z = Math.max(1, Math.min(2, +camPrefs.zoom || 1)); ctx.translate(_zp.x, _zp.y); ctx.scale(_z, _z); ctx.translate(-_zp.x, -_zp.y); }
+{ const _zp = P(player.visualX + 0.5, player.visualY + 0.5), _z = Math.max(1, Math.min(2, +camPrefs.zoom || 1)); ctx.translate(viewW / 2, _zp.y); ctx.scale(_z, _z); ctx.translate(-viewW / 2, -_zp.y); }
 renderIndustrialWarehouse(now);
 const startVisRow = Math.max(0, Math.floor(cameraRow - _camCfg.visibleDepthRows) - 1);
 const endVisRow = Math.min(TOTAL_ROWS - 1, Math.ceil(cameraRow + 2));
