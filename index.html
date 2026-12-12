@@ -1644,6 +1644,7 @@ Reach the <strong>Front Row (50m)</strong> on the beat while managing <strong>Hy
 <button type="button" class="npc-config-trigger" id="openNpcSubmenuBtn">⚙️ NPCs &amp; Bass</button>
 <button type="button" class="npc-config-trigger" id="replayTutorialBtn" style="grid-column: 1 / -1;">🎓 Replay Tutorial</button>
 <label class="cam-slider" style="grid-column: 1 / -1;"><span>📷 CAMERA HEIGHT <b id="camHeightVal"></b></span><input type="range" id="camHeightSlider" min="0" max="1" step="0.01" value="0.5"></label>
+<label class="cam-slider" style="grid-column: 1 / -1;"><span>🔍 PLAYER ZOOM <b id="camZoomVal"></b></span><input type="range" id="camZoomSlider" min="1" max="2" step="0.01" value="1"></label>
 <label class="cam-slider" style="grid-column: 1 / -1;"><span>🌅 HORIZON HEIGHT <b id="camHorizonVal"></b></span><input type="range" id="camHorizonSlider" min="0.05" max="0.4" step="0.01" value="0.21"></label>
 </div>
 </div>
@@ -2408,7 +2409,7 @@ resizeCanvas();
 const CAM_STD = { horizonYRatio: 0.21, groundYRatio: 0.90, nearHalfWidthRatio: 0.45, farHalfWidthRatio: 0.145, visibleDepthRows: 15.5, playerOffsetFromCam: 2.3, k: 0.135 };
 const CAM_AERIAL = { horizonYRatio: 0.10, groundYRatio: 0.95, nearHalfWidthRatio: 0.35, farHalfWidthRatio: 0.21, visibleDepthRows: 34.0, playerOffsetFromCam: 6.5 };
 let aerialBlend = 0;
-const camPrefs = { height: 0.5, horizon: 0.21 };
+const camPrefs = { height: 0.5, horizon: 0.21, zoom: 1 };
 try { Object.assign(camPrefs, JSON.parse(localStorage.getItem('rotc_cam_v1') || '{}')); } catch (e) {}
 function applyCamPrefs() {
 const h = Math.max(0, Math.min(1, +camPrefs.height || 0));
@@ -2425,6 +2426,14 @@ const sync = () => { hv.textContent = Math.round(camPrefs.height * 100) + '%'; z
 const save = () => { applyCamPrefs(); sync(); try { localStorage.setItem('rotc_cam_v1', JSON.stringify(camPrefs)); } catch (e) {} };
 hs.addEventListener('input', () => { camPrefs.height = +hs.value; save(); });
 zs.addEventListener('input', () => { camPrefs.horizon = +zs.value; save(); });
+sync();
+})();
+(function initZoomSlider() {
+const zs = document.getElementById('camZoomSlider'), zv = document.getElementById('camZoomVal');
+if (!zs) return;
+zs.value = camPrefs.zoom;
+const sync = () => { zv.textContent = (+camPrefs.zoom).toFixed(2) + 'x'; };
+zs.addEventListener('input', () => { camPrefs.zoom = +zs.value; sync(); try { localStorage.setItem('rotc_cam_v1', JSON.stringify(camPrefs)); } catch (e) {} });
 sync();
 })();
 function lerp25(a, b, t) { return a + (b - a) * t; }
@@ -5485,6 +5494,61 @@ ctx.fillText(`x${stepTargets.filter(t => !t.blocked).length}`, badgeX, badgeY + 
 }
 ctx.restore();
 }
+function drawSwipeAimOverlay25(now) {
+if (!aimState.active || !isPlaying || isPaused || levelTransitioning || cameraIntro.active) return;
+const pp = P(player.visualX + 0.5, player.visualY + 0.5);
+const baseR = pp.scale * 24;
+if (aimState.dx === 0 && aimState.dy === 0) {
+ctx.save(); ctx.fillStyle = 'rgba(0, 245, 212, 0.52)';
+[[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dy]) => {
+const n = Math.hypot(dx, dy), q = P(player.visualX + 0.5 + dx / n * 0.7, player.visualY + 0.5 + dy / n * 0.7);
+ctx.beginPath(); ctx.arc(q.x, q.y, 2.6 * q.scale + 0.8, 0, Math.PI * 2); ctx.fill();
+});
+ctx.restore(); return;
+}
+const slow = hasActiveEffect('opioids') || hasActiveEffect('ketamine');
+const fast = (hasActiveEffect('stimulants') || hasActiveEffect('cigarettes')) && !slow;
+const maxSteps = fast ? 2 : 1, targets = [];
+let sc = player.col, sr = player.row;
+for (let i = 0; i < maxSteps; i++) {
+const nc = Math.max(0, Math.min(COLS - 1, sc + aimState.dx)), nr = Math.max(GOAL_ROW, Math.min(START_ROW + 1, sr + aimState.dy));
+if (nc === sc && nr === sr) { targets.push({ col: sc, row: sr, blocked: true, out: true }); break; }
+const blocked = isCellBlockedByNpc(nc, nr);
+targets.push({ col: nc, row: nr, blocked, out: false });
+if (blocked) break;
+sc = nc; sr = nr;
+}
+if (!targets.length) return;
+const last = targets[targets.length - 1], firstBlocked = targets[0].blocked;
+const arrowColor = firstBlocked ? '#ff2a55' : (maxSteps > 1 ? '#fee440' : '#00f5d4');
+ctx.save();
+targets.forEach((t, idx) => {
+const isFinal = idx === targets.length - 1, col = t.blocked ? '#ff2a55' : (maxSteps > 1 ? '#fee440' : '#00f5d4');
+const a = P(t.col + 0.06, t.row + 0.06), b = P(t.col + 0.94, t.row + 0.06), c = P(t.col + 0.94, t.row + 0.94), d = P(t.col + 0.06, t.row + 0.94);
+ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath();
+ctx.shadowBlur = isFinal ? 22 * a.scale : 0; ctx.shadowColor = col;
+ctx.fillStyle = col; ctx.globalAlpha = (isFinal ? 0.30 : 0.14) + Math.sin(now * 0.012) * 0.05; ctx.fill();
+ctx.shadowBlur = 0; ctx.strokeStyle = col; ctx.globalAlpha = isFinal ? 0.95 : 0.5; ctx.lineWidth = (isFinal ? 2.6 : 1.5) * a.scale + 0.5;
+if (!isFinal) ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+if (t.blocked) { const q = P(t.col + 0.5, t.row + 0.5), z = 8 * q.scale; ctx.globalAlpha = 1; ctx.beginPath(); ctx.moveTo(q.x - z, q.y - z * 0.6); ctx.lineTo(q.x + z, q.y + z * 0.6); ctx.moveTo(q.x + z, q.y - z * 0.6); ctx.lineTo(q.x - z, q.y + z * 0.6); ctx.strokeStyle = '#ff2a55'; ctx.lineWidth = 2.6 * q.scale + 0.6; ctx.stroke(); }
+});
+const tp = last.out ? { x: pp.x + aimState.dx * pp.scale * 46, y: pp.y + aimState.dy * pp.scale * 30, scale: pp.scale } : P(last.col + 0.5, last.row + 0.5);
+const ang = Math.atan2(tp.y - pp.y, tp.x - pp.x), sx = pp.x + Math.cos(ang) * baseR * 0.85, sy = pp.y + Math.sin(ang) * baseR * 0.5;
+ctx.globalAlpha = 0.95; ctx.strokeStyle = arrowColor; ctx.fillStyle = arrowColor; ctx.shadowBlur = 12; ctx.shadowColor = arrowColor;
+ctx.lineWidth = 4 * Math.max(0.5, tp.scale); ctx.lineCap = 'round';
+ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tp.x, tp.y); ctx.stroke();
+const hl = 14 * Math.max(0.5, tp.scale);
+ctx.beginPath(); ctx.moveTo(tp.x, tp.y);
+ctx.lineTo(tp.x - hl * Math.cos(ang - Math.PI / 6), tp.y - hl * Math.sin(ang - Math.PI / 6));
+ctx.lineTo(tp.x - hl * Math.cos(ang + Math.PI / 6), tp.y - hl * Math.sin(ang + Math.PI / 6)); ctx.closePath(); ctx.fill();
+if (maxSteps > 1 && !firstBlocked) {
+ctx.shadowBlur = 0; ctx.font = '900 10px system-ui'; ctx.textAlign = 'center';
+const bx = (sx + tp.x) / 2, by = (sy + tp.y) / 2;
+ctx.beginPath(); ctx.roundRect(bx - 13, by - 8, 26, 15, 6); ctx.fillStyle = '#fee440'; ctx.fill();
+ctx.fillStyle = '#07070d'; ctx.fillText('x' + targets.filter(t => !t.blocked).length, bx, by + 3);
+}
+ctx.restore();
+}
 function renderHubScene(now) {
 const W = viewW, H = viewH;
 ctx.fillStyle = stage.bg; ctx.fillRect(0, 0, W, H);
@@ -6103,6 +6167,7 @@ const wob = Math.sin(now * 0.015) * 4;
 ctx.translate(wob, 0);
 }
 const _camCfg = getActiveCamParams();
+{ const _zp = P(player.visualX + 0.5, player.visualY + 0.5), _z = Math.max(1, Math.min(2, +camPrefs.zoom || 1)); ctx.translate(_zp.x, _zp.y); ctx.scale(_z, _z); ctx.translate(-_zp.x, -_zp.y); }
 renderIndustrialWarehouse(now);
 const startVisRow = Math.max(0, Math.floor(cameraRow - _camCfg.visibleDepthRows) - 1);
 const endVisRow = Math.min(TOTAL_ROWS - 1, Math.ceil(cameraRow + 2));
@@ -6382,7 +6447,8 @@ drawFallbackHuman(cx, cy, '#ff2a55', 'guard');
 }
 });
 cellW = _cw0; cellH = _ch0;
-// (overlays planos pendientes de versión 2.5D: drawTutorialWall, drawTutorialGuides, drawSecretRoomSign, drawSwipeAimOverlay)
+// (pendientes de versión 2.5D: drawTutorialWall, drawTutorialGuides, drawSecretRoomSign)
+drawSwipeAimOverlay25(now);
 drawPlayerAndParticles(now, cameraRow);
 cellW = _cw0; cellH = _ch0;
 { const vg = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.25, W / 2, H * 0.55, H * 0.8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
