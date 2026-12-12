@@ -2473,8 +2473,8 @@ function strokeTile(c, r, w, h) {
 const a = P(c, r), b = P(c + w, r), d = P(c + w, r + h), e = P(c, r + h);
 ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(d.x, d.y); ctx.lineTo(e.x, e.y); ctx.closePath(); ctx.stroke();
 }
-function drawFallbackHuman(x, y, color, arch) {
-const sc = cellW * 1.25 / 76, sd = Math.abs(_seed | 0), pal = NPC_PAL25[sd % NPC_PAL25.length];
+function drawFallbackHuman(x, y, color, arch, k = 1) {
+const sc = cellW * 1.25 * k / 76, sd = Math.abs(_seed | 0), pal = NPC_PAL25[sd % NPC_PAL25.length];
 drawProportionedHuman25D(x, y + cellW * 0.38, sc, { archetype: arch || NPC_ARCH25[sd % 4],
 palette: Object.assign({ accent: color }, pal), pose: (beatCount + sd) % 4 });
 }
@@ -2793,6 +2793,25 @@ ctx.globalAlpha = 0.42 + beat * 0.25; ctx.lineWidth = 1.8 * src.scale + 0.6; lin
 ctx.globalAlpha = 0.32 + beat * 0.2; ctx.beginPath(); ctx.ellipse(dst.x, dst.y, 14 * dst.scale, 5 * dst.scale, 0, 0, Math.PI * 2); ctx.fill();
 }
 ctx.restore();
+// 6b. Luces desde el techo a lo largo de toda la nave: tiras LED, focos con haz y charcos de luz
+ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+[[-1.3, 0], [1.2, 1], [COLS / 2, 2], [COLS - 1.2, 3], [COLS + 1.3, 4]].forEach(([cc, ci]) => {
+const zz = cc === COLS / 2 ? RIDGE_Z - 22 : EAVE_Z - 30, col = PAL[ci % PAL.length];
+for (const [lw, al] of [[7, 0.12], [2.2, 0.75]]) {
+ctx.strokeStyle = col; ctx.globalAlpha = al * (0.7 + beat * 0.3); ctx.lineWidth = lw * 0.8;
+ctx.beginPath(); for (let r = minRow - 2; r <= maxRow + 3; r++) { const p = Q(cc, r, zz); r === minRow - 2 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); } ctx.stroke();
+}
+});
+for (let r = Math.floor((minRow - 2) / 3) * 3; r <= maxRow + 4; r += 3) for (const side of [-1, 1]) {
+const k = Math.abs(r / 3 | 0) + (side < 0 ? 0 : 2), col = PAL[k % PAL.length];
+const src = Q(side < 0 ? 0.9 : COLS - 0.9, r, EAVE_Z - 36), sw = Math.sin(now * 0.001 + r * 0.7 + side);
+const aim = Q(COLS / 2 + sw * COLS * 0.38, r - 2.5, 0), wd = 26 * aim.scale + 4, sd = 3 * src.scale + 1;
+ctx.fillStyle = col; ctx.globalAlpha = 0.05 + beat * 0.045;
+ctx.beginPath(); ctx.moveTo(src.x - sd, src.y); ctx.lineTo(src.x + sd, src.y); ctx.lineTo(aim.x + wd, aim.y); ctx.lineTo(aim.x - wd, aim.y); ctx.closePath(); ctx.fill();
+ctx.globalAlpha = 0.16 + beat * 0.1; ctx.beginPath(); ctx.ellipse(aim.x, aim.y, wd, wd * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(src.x, src.y, Math.max(1.5, 3.2 * src.scale), 0, Math.PI * 2); ctx.fill();
+}
+ctx.restore();
 const haze = ctx.createLinearGradient(0, horizonY - 10, 0, horizonY + H * 0.22);
 haze.addColorStop(0, 'rgba(8, 10, 16, 0.72)'); haze.addColorStop(1, 'rgba(8, 10, 16, 0)');
 ctx.fillStyle = haze; ctx.fillRect(0, horizonY - 10, W, H * 0.22 + 10);
@@ -2803,7 +2822,7 @@ let isPaused = false;
 let levelTransitioning = false;
 let mustConsumeCigarette = false;
 let cameraIntro = {
-active: false, elapsed: 0, duration: 2.35, startRow: 0, endRow: START_ROW - (VISIBLE_ROWS - 4.2), highlightUntil: 0
+active: false, elapsed: 0, duration: 4.2, startRow: 0, endRow: START_ROW - (VISIBLE_ROWS - 4.2), highlightUntil: 0
 };
 let levelTimeLeft = LEVEL_SECONDS;
 let lastFrameTime = performance.now();
@@ -4207,7 +4226,7 @@ player.invulnUntil = 0;
 player.trail = [];
 const targetPlayerCam = Math.max(0, Math.min(TOTAL_ROWS - VISIBLE_ROWS, player.row - (VISIBLE_ROWS - 4.2)));
 cameraIntro = {
-active: true, elapsed: 0, duration: 2.35, startRow: 0, endRow: targetPlayerCam, highlightUntil: 0
+active: true, elapsed: 0, duration: 4.2, startRow: 0, endRow: targetPlayerCam, highlightUntil: 0
 };
 cameraRow = 0;
 if (introSkipBadge) introSkipBadge.classList.remove('hidden');
@@ -6045,16 +6064,18 @@ requestAnimationFrame(render);
 return;
 }
 const targetCam = Math.max(0, Math.min(TOTAL_ROWS - VISIBLE_ROWS, player.visualY - (VISIBLE_ROWS - 4.2)));
+let _introEase = 1;
 if (cameraIntro.active) {
 cameraIntro.elapsed += dt;
 const t = Math.min(1, cameraIntro.elapsed / cameraIntro.duration);
 const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-aerialBlend = 1 - ease;
+_introEase = ease;
+aerialBlend = 0.85 * (1 - ease);
 if (t >= 1) finishCameraIntro(true);
 } else {
 aerialBlend += (0 - aerialBlend) * 0.1;
 }
-cameraRow = player.visualY + getActiveCamParams().playerOffsetFromCam;
+{ const _off = getActiveCamParams().playerOffsetFromCam, _end = player.visualY + _off, _start = GOAL_ROW + _off; cameraRow = cameraIntro.active ? _start + (_end - _start) * _introEase : _end; }
 ctx.save();
 if (screenShake > 0.2) { ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake); screenShake *= 0.85; }
 if (now < dizzinessUntil) {
@@ -6136,7 +6157,7 @@ const beatStep = npcConfig.moshPits.params.beatStep.value;
 const beatsUntilToggle = beatStep - (beatCount % beatStep);
 const aboutToExpand = !m.expanded && beatsUntilToggle === 1;
 const baseR = Math.min(cellW, cellH) * (m.expanded ? 1.25 : (aboutToExpand ? 0.88 : 0.65));
-ctx.beginPath(); ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+ctx.beginPath(); ctx.ellipse(cx, cy, baseR, baseR * 0.42, 0, 0, Math.PI * 2);
 ctx.fillStyle = m.expanded
 ? 'rgba(255, 107, 0, 0.28)'
 : (aboutToExpand ? 'rgba(255, 42, 85, 0.22)' : 'rgba(255, 107, 0, 0.12)');
@@ -6154,9 +6175,9 @@ ctx.fillText('⚠️ MOSH', cx, cy - baseR - 4);
 }
 m.dancers.forEach((d, idx) => {
 d.angle += m.expanded ? 0.09 : 0.035;
-const dx = cx + Math.cos(d.angle) * baseR * 0.85, dy = cy + Math.sin(d.angle) * baseR * 0.85;
+const dx = cx + Math.cos(d.angle) * baseR * 0.85, dy = cy + Math.sin(d.angle) * baseR * 0.36;
 if (!SPRITES.drawNpc('moshPits', dx, dy, npcSize() * 0.85, idx, 'up')) {
-ctx.beginPath(); ctx.arc(dx, dy, Math.min(cellW, cellH) * 0.18, 0, Math.PI * 2); ctx.fillStyle = '#ff6b00'; ctx.fill();
+_seed = (m.col * 7 + idx * 5) | 0; drawFallbackHuman(dx, dy, '#ff6b00', null, 0.85);
 }
 });
 });
@@ -6295,7 +6316,7 @@ ctx.strokeStyle = '#ff007f'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(xSta
 for (let i = 0; i < train.length; i++) {
 const _p = P(train.visualStartCol + i + 0.5, train.row + 0.5); setS(_p); const cx = _p.x;
 if (!SPRITES.drawNpc('friendTrains', cx, y, npcSize(), i, train.dir > 0 ? 'right' : 'left')) {
-ctx.beginPath(); ctx.arc(cx, y, Math.min(cellW, cellH) * 0.25, 0, Math.PI * 2); ctx.fillStyle = '#ff007f'; ctx.fill();
+_seed = (train.row * 5 + i * 11) | 0; drawFallbackHuman(cx, y, '#ff007f');
 }
 }
 });
