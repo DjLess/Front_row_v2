@@ -2681,124 +2681,121 @@ palette: Object.assign({ accent: color }, pal), pose: (beatCount + sd) % 4 });
   }
   function renderIndustrialWarehouse(now) {
 const cfg = getActiveCamParams(), W = viewW, H = viewH, beat = pulseScale;
-const horizonY = H * cfg.horizonYRatio, vx = W / 2;
-const Q = (c, r) => projectPoint(c, r, cameraRow);
-const PAL = [stage.primary, '#22d3ee', '#ff2bd6', '#ffb020', '#22ff44'];
-const line = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
-const minRow = Math.max(GOAL_ROW - 1, Math.floor(cameraRow - cfg.visibleDepthRows));
-const maxRow = Math.min(START_ROW + 2, Math.ceil(cameraRow + 2.0));
-// 1. Fondo oscuro + resplandor del nivel en el horizonte
-let g = ctx.createLinearGradient(0, 0, 0, horizonY + H * 0.12);
-g.addColorStop(0, '#040507'); g.addColorStop(0.7, '#0b0d12'); g.addColorStop(1, '#12151c');
-ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-ctx.save(); ctx.fillStyle = stage.primary;
-for (let k = 0; k < 5; k++) { ctx.globalAlpha = (0.02 + beat * 0.012) * (5 - k); const hh = 18 + k * 20; ctx.fillRect(0, horizonY - hh, W, hh * 2); }
-ctx.restore();
-// 2. Techo: cabios, cerchas y vigas
-ctx.save(); ctx.lineCap = 'butt';
-for (const f of [-0.1, 0.22, 0.5, 0.78, 1.1]) { ctx.strokeStyle = '#10131a'; ctx.lineWidth = 6; line(vx, horizonY, W * f, -20); ctx.strokeStyle = '#1c222d'; ctx.lineWidth = 1.4; line(vx, horizonY, W * f, -20); }
-[0.06, 0.16, 0.28, 0.42, 0.58, 0.74, 0.88].forEach(q => {
-const y = horizonY * q, hw = W * 0.95 * (1 - q) + 8, th = 7 * (1 - q) + 1.5;
-ctx.strokeStyle = '#161a22'; ctx.lineWidth = th; line(vx - hw, y, vx + hw, y);
-ctx.strokeStyle = '#2a3140'; ctx.lineWidth = Math.max(0.6, th * 0.25); line(vx - hw, y - th * 0.5, vx + hw, y - th * 0.5);
-});
-ctx.restore();
-// 3. Barras LED en perspectiva + focos con haz
-[[0.03, 0], [0.17, 1], [0.31, 2], [0.45, 3]].forEach(([fx, ci]) => {
-for (const side of [-1, 1]) {
-const sx = side < 0 ? W * fx : W * (1 - fx), sy = -10, col = PAL[ci], flick = 0.75 + beat * 0.25 + 0.1 * Math.sin(now * 0.004 + ci * 2 + side);
-const at = t => [sx + (vx - sx) * t, sy + (horizonY - sy) * t];
-const [ax, ay] = at(0.02), [bx, by] = at(0.8);
-ctx.save(); ctx.fillStyle = col;
-for (const [m, al] of [[2.6, 0.16], [1, 0.95]]) { ctx.globalAlpha = al * flick; ctx.beginPath(); ctx.moveTo(ax - 8 * m * 0.5, ay); ctx.lineTo(ax + 8 * m * 0.5, ay); ctx.lineTo(bx + 1.6 * m * 0.5, by); ctx.lineTo(bx - 1.6 * m * 0.5, by); ctx.closePath(); ctx.fill(); }
-ctx.restore();
-if (ci >= 1) for (const t of [0.4, 0.58]) {
-const [lx, ly] = at(t), sz = 14 * (1 - t) + 3, tx = lx + (vx - lx) * 0.25, ty = horizonY + H * 0.1;
-ctx.fillStyle = `rgba(200,220,255,${0.05 + beat * 0.03})`; ctx.beginPath(); ctx.moveTo(lx - sz * 0.3, ly + sz); ctx.lineTo(lx + sz * 0.3, ly + sz); ctx.lineTo(tx + sz * 1.8, ty); ctx.lineTo(tx - sz * 1.8, ty); ctx.closePath(); ctx.fill();
-ctx.fillStyle = '#0a0b0f'; ctx.fillRect(lx - sz / 2, ly, sz, sz * 1.1);
+const horizonY = H * cfg.horizonYRatio;
+const Q = (c, r, z = 0) => { const p = projectPoint(c, r, cameraRow); return { x: p.x, y: p.y - z * p.scale, scale: p.scale, t: p.t }; };
+const line = (a, b) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
+const poly = (pts) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); };
+const PAL = [stage.primary, stage.secondary || '#22d3ee', stage.accent || '#ff2bd6', '#22d3ee', '#fee440'];
+const minRow = Math.max(GOAL_ROW - 2, Math.floor(cameraRow - cfg.visibleDepthRows));
+const maxRow = Math.min(START_ROW + 2, Math.ceil(cameraRow + 2.2));
+const WALL_L = -2.4, WALL_R = COLS + 2.4, COL_L = -2.15, COL_R = COLS + 2.15;
+const EAVE_Z = 340, RIDGE_Z = 435, MEZZ_Z = 165;
+const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+bgGrad.addColorStop(0, '#030407'); bgGrad.addColorStop(0.45, stage.bg || '#090b12'); bgGrad.addColorStop(1, '#06070c');
+ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
+const farRow = GOAL_ROW - 2.2, nearRow = maxRow + 1.5;
+poly([Q(WALL_L, farRow, 0), Q(WALL_L, farRow, EAVE_Z), Q(WALL_L, nearRow, EAVE_Z), Q(WALL_L, nearRow, 0)]); ctx.fillStyle = '#0c0f16'; ctx.fill();
+poly([Q(WALL_R, farRow, 0), Q(WALL_R, farRow, EAVE_Z), Q(WALL_R, nearRow, EAVE_Z), Q(WALL_R, nearRow, 0)]); ctx.fillStyle = '#0c0f16'; ctx.fill();
+poly([Q(WALL_L, farRow, EAVE_Z), Q(COLS / 2, farRow, RIDGE_Z), Q(COLS / 2, nearRow, RIDGE_Z), Q(WALL_L, nearRow, EAVE_Z)]); ctx.fillStyle = '#07090e'; ctx.fill();
+poly([Q(COLS / 2, farRow, RIDGE_Z), Q(WALL_R, farRow, EAVE_Z), Q(WALL_R, nearRow, EAVE_Z), Q(COLS / 2, nearRow, RIDGE_Z)]); ctx.fillStyle = '#07090e'; ctx.fill();
+ctx.save(); ctx.strokeStyle = '#181e2a';
+for (const frac of [0, 0.25, 0.5, 0.75, 1]) {
+const cL = WALL_L + (COLS / 2 - WALL_L) * frac, cR = WALL_R - (WALL_R - COLS / 2) * frac, z = EAVE_Z + (RIDGE_Z - EAVE_Z) * frac;
+ctx.lineWidth = frac === 1 ? 2.5 : 1.3; line(Q(cL, farRow, z), Q(cL, nearRow, z)); if (frac < 1) line(Q(cR, farRow, z), Q(cR, nearRow, z));
 }
-}
-});
-// 5. Losas exteriores, pilares de acero y balcones
-const slab = (c0, c1) => { const a = Q(c0, GOAL_ROW - 2), b = Q(c1, GOAL_ROW - 2), c = Q(c1, maxRow + 1.5), d = Q(c0, maxRow + 1.5); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fillStyle = '#151a22'; ctx.fill(); };
-slab(-5, 0); slab(COLS, COLS + 5);
-const rails = { '-1': [], '1': [] };
-for (let r = Math.ceil(minRow / 6) * 6; r <= maxRow; r += 6) for (const side of [-1, 1]) {
-const p = Q(side < 0 ? -1.1 : COLS + 1.1, r), h = 300 * p.scale, w = 9 * p.scale;
-ctx.save(); ctx.strokeStyle = '#1a1f29'; ctx.lineWidth = Math.max(1, 3 * p.scale);
-line(p.x - w, p.y, p.x - w, p.y - h); line(p.x + w, p.y, p.x + w, p.y - h);
-if (p.scale > 0.3) for (let k = 0; k < 6; k++) { const y1 = p.y - h * k / 6, y2 = p.y - h * (k + 1) / 6; line(p.x - w, y1, p.x + w, y2); line(p.x + w, y1, p.x - w, y2); }
-ctx.fillStyle = '#12151c'; ctx.fillRect(p.x - w * 1.6, p.y - h - 4 * p.scale, w * 3.2, 5 * p.scale); ctx.restore();
-rails[side].push([p.x, p.y - h * 0.32, p.scale]);
-}
-ctx.save(); ctx.strokeStyle = '#2b3342';
-[-1, 1].forEach(sd => { const pts = rails[sd]; if (pts.length < 2) return; ctx.lineWidth = Math.max(1, 2.2 * pts[0][2]); ctx.beginPath(); pts.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke(); });
 ctx.restore();
-// 6. Escenario del DJ: pantalla LED y cabina
-{
-const sA = Q(0, GOAL_ROW - 1.8), sB = Q(COLS, GOAL_ROW - 1.8), sC = Q(COLS, GOAL_ROW), sD = Q(0, GOAL_ROW), sc = sA.scale, span = sB.x - sA.x;
-ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.lineTo(sC.x, sC.y); ctx.lineTo(sD.x, sD.y); ctx.closePath();
-ctx.fillStyle = '#0f1218'; ctx.fill(); ctx.strokeStyle = stage.primary; ctx.lineWidth = Math.max(1, 2 * sc); ctx.stroke();
-const scrX = sA.x + span * 0.12, scrW = span * 0.76, scrH = 80 * sc;
-ctx.fillStyle = '#05060a'; ctx.fillRect(scrX, sA.y - scrH, scrW, scrH);
-ctx.save(); ctx.fillStyle = stage.primary;
-for (let k = 0; k < 14; k++) { const hh = scrH * (0.2 + 0.7 * Math.abs(Math.sin(now * 0.004 + k * 0.8))) * (0.6 + beat * 0.5); ctx.globalAlpha = 0.55; ctx.fillRect(scrX + scrW * (k + 0.15) / 14, sA.y - hh, scrW / 14 * 0.7, hh); }
-ctx.restore();
-const bx0 = sA.x + span * 0.36, bw = span * 0.28, byy = (sA.y + sD.y) / 2, bh = 28 * sc;
-ctx.fillStyle = '#141821'; ctx.fillRect(bx0, byy - bh, bw, bh); ctx.strokeStyle = stage.primary; ctx.lineWidth = Math.max(1, 1.6 * sc); ctx.strokeRect(bx0, byy - bh, bw, bh);
-if (sc > 0.3) { ctx.fillStyle = '#f8fafc'; ctx.font = `900 ${Math.max(8, Math.round(10 * sc))}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(`⚡ FRONT ROW • ${stage.name}`, bx0 + bw / 2, byy - bh - 4 * sc); }
-}
-// 7. Pista: casillas en tonos oliva / esmeralda / petróleo / pizarra
-const TILE = [[20, 24, 28], [20, 24, 28], [22, 26, 31], [52, 70, 34], [36, 82, 60], [30, 60, 78], [44, 48, 60], [20, 24, 28], [24, 28, 34]];
+for (const [c0, c1] of [[WALL_L, 0], [COLS, WALL_R]]) { poly([Q(c0, farRow, 0), Q(c1, farRow, 0), Q(c1, nearRow, 0), Q(c0, nearRow, 0)]); ctx.fillStyle = '#10141c'; ctx.fill(); }
+for (const cWall of [WALL_L, WALL_R]) { const dir = cWall < 0 ? 1 : -1; poly([Q(cWall, farRow, 0), Q(cWall + dir * 0.65, farRow, 0), Q(cWall + dir * 0.65, nearRow, 0), Q(cWall, nearRow, 0)]); ctx.fillStyle = 'rgba(0, 0, 0, 0.55)'; ctx.fill(); }
+const baseA = stage.floorA || [30, 40, 55], baseB = stage.floorB || [20, 26, 36];
 for (let r = minRow; r <= maxRow; r++) {
 for (let c = 0; c < COLS; c++) {
-const pTL = Q(c, r), pTR = Q(c + 1, r), pBR = Q(c + 1, r + 1), pBL = Q(c, r + 1);
+const pTL = Q(c, r, 0), pTR = Q(c + 1, r, 0), pBR = Q(c + 1, r + 1, 0), pBL = Q(c, r + 1, 0);
 if (pBL.y < horizonY - 25 || pTL.y > H + 40) continue;
-const hsh = ((r * 73856093) ^ (c * 19349663)) >>> 0, kind = hsh % 9, base = TILE[kind], fa = stage.floorA, glow = kind > 2 ? beat * 14 : beat * 5;
-const col = [0, 1, 2].map(k => Math.min(255, base[k] + (fa[k] - base[k]) * 0.16 + glow) | 0);
-ctx.beginPath(); ctx.moveTo(pTL.x, pTL.y); ctx.lineTo(pTR.x, pTR.y); ctx.lineTo(pBR.x, pBR.y); ctx.lineTo(pBL.x, pBL.y); ctx.closePath();
-ctx.fillStyle = r === GOAL_ROW ? `rgba(255, 158, 0, ${0.34 + beat * 0.25})` : `rgb(${col[0]},${col[1]},${col[2]})`; ctx.fill();
-ctx.strokeStyle = r === GOAL_ROW ? 'rgba(255, 158, 0, 0.9)' : 'rgba(148, 163, 184, 0.13)'; ctx.lineWidth = Math.max(0.6, pBL.scale * 1.1); ctx.stroke();
+const src = (r + c) % 2 === 0 ? baseA : baseB, centerWear = 1 - Math.abs(c - (COLS - 1) / 2) / (COLS * 0.65), glow = beat * (8 + centerWear * 10);
+const col = src.map(v => Math.min(255, Math.max(14, (22 + (v - 22) * 0.22 + glow) | 0)));
+poly([pTL, pTR, pBR, pBL]);
+ctx.fillStyle = r === GOAL_ROW ? `rgba(255, 158, 0, ${0.36 + beat * 0.24})` : `rgb(${col[0]}, ${col[1]}, ${col[2]})`; ctx.fill();
+ctx.strokeStyle = r === GOAL_ROW ? 'rgba(255, 158, 0, 0.9)' : 'rgba(148, 163, 184, 0.12)'; ctx.lineWidth = Math.max(0.6, pBL.scale * 1.1); ctx.stroke();
 const sp = specialTiles.get(tileKey(c, r));
-if (sp) { ctx.fillStyle = sp.type === 'slippery' ? 'rgba(56, 189, 248, 0.38)' : 'rgba(163, 230, 53, 0.38)'; ctx.fill(); }
+if (sp) { ctx.fillStyle = sp.type === 'slippery' ? 'rgba(56, 189, 248, 0.36)' : 'rgba(163, 230, 53, 0.36)'; ctx.fill(); }
 }
 const stepsFromStart = START_ROW - r;
 if (stepsFromStart > 0 && stepsFromStart < LEVEL_STEPS && stepsFromStart % 10 === 0) {
-const pL = Q(0, r + 1), pR = Q(COLS, r + 1);
-ctx.save(); ctx.strokeStyle = stage.primary; ctx.lineWidth = Math.max(1.2, pL.scale * 2.2); ctx.setLineDash([8, 5]); line(pL.x, pL.y, pR.x, pR.y); ctx.setLineDash([]);
+const pL = Q(0, r + 1, 0), pR = Q(COLS, r + 1, 0);
+ctx.save(); ctx.strokeStyle = stage.primary; ctx.lineWidth = Math.max(1.2, pL.scale * 2.2); ctx.setLineDash([8, 5]); line(pL, pR); ctx.setLineDash([]);
 ctx.fillStyle = stage.primary; ctx.font = `900 ${Math.max(8, Math.round(11 * pL.scale))}px system-ui`; ctx.textAlign = 'left'; ctx.fillText(`▲ SECTOR ${stepsFromStart}m`, pL.x + 6 * pL.scale, pL.y - 3 * pL.scale); ctx.restore();
 }
-// bocinas junto a la pista
-if (r % 4 === 1) for (const cc of [-0.55, COLS + 0.55]) {
-const p = Q(cc, r + 0.5), w = 26 * p.scale, h = 62 * p.scale;
-ctx.fillStyle = '#0d0f14'; ctx.strokeStyle = '#2b3342'; ctx.lineWidth = Math.max(1, 1.5 * p.scale); ctx.fillRect(p.x - w / 2, p.y - h, w, h); ctx.strokeRect(p.x - w / 2, p.y - h, w, h);
-ctx.fillStyle = stage.primary; ctx.globalAlpha = 0.9; ctx.fillRect(p.x - w * 0.3, p.y - h * 0.72, w * 0.6, h * 0.06); ctx.globalAlpha = 1;
+if (r % 4 === 1 && r >= GOAL_ROW) for (const cc of [-0.55, COLS + 0.55]) {
+const p = Q(cc, r + 0.5, 0), w = 28 * p.scale, h = 66 * p.scale;
+ctx.fillStyle = '#0b0d12'; ctx.strokeStyle = '#2b3342'; ctx.lineWidth = Math.max(1, 1.5 * p.scale); ctx.fillRect(p.x - w / 2, p.y - h, w, h); ctx.strokeRect(p.x - w / 2, p.y - h, w, h);
+ctx.fillStyle = stage.primary; ctx.globalAlpha = 0.85; ctx.fillRect(p.x - w * 0.3, p.y - h * 0.74, w * 0.6, h * 0.06); ctx.globalAlpha = 1;
 }
 }
-// bordes luminosos de la pista
 ctx.save(); ctx.lineJoin = 'round'; ctx.strokeStyle = stage.primary;
-for (const [w, al] of [[10, 0.16], [5, 0.35], [1.8, 0.95]]) {
-ctx.globalAlpha = al * (0.8 + beat * 0.3); ctx.lineWidth = w * 0.8;
-for (const cc of [0, COLS]) { ctx.beginPath(); for (let r = minRow; r <= maxRow + 1; r++) { const p = Q(cc, r); r === minRow ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); } ctx.stroke(); }
+for (const [w, al] of [[9, 0.14], [4.5, 0.32], [1.6, 0.92]]) {
+ctx.globalAlpha = al * (0.8 + beat * 0.28); ctx.lineWidth = w * 0.8;
+for (const cc of [0, COLS]) { ctx.beginPath(); for (let r = minRow; r <= maxRow + 1; r++) { const p = Q(cc, r, 0); r === minRow ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); } ctx.stroke(); }
 }
 ctx.restore();
-// 4. Láseres cruzados (aditivos)
+{
+const sBack = GOAL_ROW - 2.0, sFront = GOAL_ROW, deckZ = 34;
+poly([Q(0, sBack, deckZ), Q(COLS, sBack, deckZ), Q(COLS, sFront, deckZ), Q(0, sFront, deckZ)]); ctx.fillStyle = '#11151f'; ctx.fill();
+poly([Q(0, sFront, 0), Q(COLS, sFront, 0), Q(COLS, sFront, deckZ), Q(0, sFront, deckZ)]); ctx.fillStyle = '#090b10'; ctx.fill();
+ctx.strokeStyle = stage.primary; ctx.lineWidth = Math.max(1.2, Q(0, sFront, 0).scale * 2.2); line(Q(0, sFront, deckZ), Q(COLS, sFront, deckZ));
+const scrBL = Q(0.7, sBack, deckZ + 6), scrBR = Q(COLS - 0.7, sBack, deckZ + 6), scrTL = Q(0.7, sBack, 245), scrTR = Q(COLS - 0.7, sBack, 245);
+poly([scrTL, scrTR, scrBR, scrBL]); ctx.fillStyle = '#040509'; ctx.fill(); ctx.strokeStyle = '#252d3d'; ctx.lineWidth = 1.5; ctx.stroke();
+const scrW = scrBR.x - scrBL.x, scrH = scrBL.y - scrTL.y;
+ctx.save(); ctx.fillStyle = stage.primary;
+for (let k = 0; k < 16; k++) { const barH = scrH * (0.18 + 0.72 * Math.abs(Math.sin(now * 0.0045 + k * 0.75))) * (0.65 + beat * 0.45); ctx.globalAlpha = 0.58; ctx.fillRect(scrBL.x + scrW * (k + 0.15) / 16, scrBL.y - barH, (scrW / 16) * 0.68, barH); }
+ctx.restore();
+for (const ac of [0.15, COLS - 0.15]) {
+const topP = Q(ac, sBack + 0.3, EAVE_Z + 10), arrTop = Q(ac, sBack + 0.3, 255), arrBot = Q(ac, sBack + 0.3, 120);
+ctx.strokeStyle = '#334155'; ctx.lineWidth = Math.max(1, 1.5 * topP.scale); line(topP, arrTop);
+const aw = 22 * arrTop.scale, ah = arrBot.y - arrTop.y;
+ctx.fillStyle = '#0a0c12'; ctx.strokeStyle = '#1e293b'; ctx.fillRect(arrTop.x - aw / 2, arrTop.y, aw, ah); ctx.strokeRect(arrTop.x - aw / 2, arrTop.y, aw, ah);
+}
+const djL = Q(COLS * 0.35, sBack + 0.9, deckZ), djR = Q(COLS * 0.65, sBack + 0.9, deckZ), djTL = Q(COLS * 0.35, sBack + 0.9, deckZ + 30), djTR = Q(COLS * 0.65, sBack + 0.9, deckZ + 30);
+poly([djTL, djTR, djR, djL]); ctx.fillStyle = '#161b26'; ctx.fill(); ctx.strokeStyle = stage.primary; ctx.lineWidth = Math.max(1, 1.8 * djL.scale); ctx.stroke();
+if (djL.scale > 0.28) { ctx.fillStyle = '#f8fafc'; ctx.font = `900 ${Math.max(8, Math.round(10.5 * djL.scale))}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(`⚡ FRONT ROW • ${stage.name}`, (djTL.x + djTR.x) / 2, djTL.y - 6 * djL.scale); }
+}
+const bayStep = 6, firstBay = Math.floor(minRow / bayStep) * bayStep, mezzPtsL = [], mezzPtsR = [];
+for (let r = firstBay; r <= maxRow + bayStep; r += bayStep) {
+const pFL = Q(COL_L, r, 0), pTL = Q(COL_L, r, EAVE_Z), pFR = Q(COL_R, r, 0), pTR = Q(COL_R, r, EAVE_Z), pRidge = Q(COLS / 2, r, RIDGE_Z), sc = pFL.scale;
+ctx.save();
+ctx.strokeStyle = '#1c222e'; ctx.lineWidth = Math.max(1.5, 11 * sc); line(pFL, pTL); line(pFR, pTR);
+ctx.strokeStyle = '#2d3648'; ctx.lineWidth = Math.max(0.8, 2.2 * sc); line(pFL, pTL); line(pFR, pTR);
+const tieL = Q(COL_L, r, EAVE_Z - 26), tieR = Q(COL_R, r, EAVE_Z - 26);
+ctx.strokeStyle = '#181e29'; ctx.lineWidth = Math.max(1.2, 6 * sc); line(pTL, pRidge); line(pRidge, pTR); line(tieL, tieR);
+if (sc > 0.25) {
+ctx.strokeStyle = '#283142'; ctx.lineWidth = Math.max(0.8, 1.6 * sc);
+for (let s = 0; s < 6; s++) {
+const f0 = s / 6, f1 = (s + 1) / 6, c0 = COL_L + (COL_R - COL_L) * f0, c1 = COL_L + (COL_R - COL_L) * f1;
+const topZ0 = EAVE_Z + (RIDGE_Z - EAVE_Z) * (1 - Math.abs(f0 * 2 - 1)), topZ1 = EAVE_Z + (RIDGE_Z - EAVE_Z) * (1 - Math.abs(f1 * 2 - 1));
+line(Q(c0, r, EAVE_Z - 26), Q(c1, r, topZ1)); line(Q(c0, r, topZ0), Q(c1, r, EAVE_Z - 26));
+}
+}
+ctx.strokeStyle = PAL[(Math.abs(r / bayStep)) % PAL.length]; ctx.globalAlpha = 0.72 + beat * 0.28; ctx.lineWidth = Math.max(1, 2.6 * sc);
+line(Q(COL_L + 0.5, r, EAVE_Z - 30), Q(COL_R - 0.5, r, EAVE_Z - 30));
+ctx.restore();
+mezzPtsL.push(Q(COL_L + 0.35, r, MEZZ_Z)); mezzPtsR.push(Q(COL_R - 0.35, r, MEZZ_Z));
+}
+ctx.save(); ctx.strokeStyle = '#2d3648'; ctx.lineWidth = 2;
+for (const pts of [mezzPtsL, mezzPtsR]) { if (pts.length < 2) continue; ctx.beginPath(); pts.forEach((pt, idx) => idx ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)); ctx.stroke(); }
+ctx.restore();
 ctx.save(); ctx.globalCompositeOperation = 'lighter';
+const trussRow = GOAL_ROW - 1.5;
 for (let i = 0; i < 8; i++) {
-const side = i % 2 ? 1 : -1, col = PAL[i % PAL.length], sx = vx + side * W * (0.14 + 0.04 * (i % 4)), sy = horizonY - H * (0.05 + 0.015 * (i % 3));
-const sweep = Math.sin(now * 0.0007 + i * 1.3), tx = vx - side * W * (0.35 + 0.35 * (0.5 + 0.5 * sweep)), ty = horizonY + H * (0.1 + 0.05 * ((i + 1) % 3));
-const ex = sx + (tx - sx) * 1.6, ey = sy + (ty - sy) * 1.6;
+const src = Q(0.6 + (i / 7) * (COLS - 1.2), trussRow, EAVE_Z - 34), sweep = Math.sin(now * 0.0008 + i * 1.15);
+const dst = Q(COLS * 0.5 + sweep * (COLS * 0.68), GOAL_ROW + 3 + (i % 4) * 3.2, 0), col = PAL[i % PAL.length];
 ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'round';
-ctx.globalAlpha = 0.13 + beat * 0.09; ctx.lineWidth = 9; line(sx, sy, ex, ey);
-ctx.globalAlpha = 0.45 + beat * 0.25; ctx.lineWidth = 1.6; line(sx, sy, ex, ey);
-ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill();
+ctx.globalAlpha = 0.11 + beat * 0.08; ctx.lineWidth = 10 * src.scale + 2; line(src, dst);
+ctx.globalAlpha = 0.42 + beat * 0.25; ctx.lineWidth = 1.8 * src.scale + 0.6; line(src, dst);
+ctx.globalAlpha = 0.32 + beat * 0.2; ctx.beginPath(); ctx.ellipse(dst.x, dst.y, 14 * dst.scale, 5 * dst.scale, 0, 0, Math.PI * 2); ctx.fill();
 }
-for (let i = 0; i < 12; i++) { const lx = vx + (i - 5.5) * W * 0.075; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(now * 0.006 + i); ctx.fillStyle = PAL[i % PAL.length]; ctx.beginPath(); ctx.arc(lx, horizonY - H * 0.045, 2.6, 0, Math.PI * 2); ctx.fill(); }
 ctx.restore();
-// bruma al fondo
-const hz = ctx.createLinearGradient(0, horizonY - 4, 0, horizonY + H * 0.16);
-hz.addColorStop(0, 'rgba(11,13,18,0.75)'); hz.addColorStop(1, 'rgba(11,13,18,0)');
-ctx.fillStyle = hz; ctx.fillRect(0, horizonY - 4, W, H * 0.16 + 4);
+const haze = ctx.createLinearGradient(0, horizonY - 10, 0, horizonY + H * 0.22);
+haze.addColorStop(0, 'rgba(8, 10, 16, 0.72)'); haze.addColorStop(1, 'rgba(8, 10, 16, 0)');
+ctx.fillStyle = haze; ctx.fillRect(0, horizonY - 10, W, H * 0.22 + 10);
 }
 
 let isPlaying = false;
@@ -5919,15 +5916,17 @@ if (Math.floor(now / 500) % 2 === 0) srText('TAP OR SWIPE TO LEAVE', W / 2, py +
 }
 }
 function drawPlayerAndParticles(now, camOffsetRow) {
+const flat = camOffsetRow === 0; // hub y sala secreta: vista plana
+const PP = flat ? (c, r) => ({ x: c * cellW, y: r * cellH, scale: 1 }) : P;
 const comboIntensity = Math.min(1, player.combo / 12);
 player.trail.forEach(tr => {
 tr.alpha *= 0.88;
-const tp = P(tr.x + 0.5, tr.y + 0.5);
+const tp = PP(tr.x + 0.5, tr.y + 0.5);
 ctx.beginPath(); ctx.ellipse(tp.x, tp.y, 14 * tp.scale, 6 * tp.scale, 0, 0, Math.PI * 2);
 ctx.fillStyle = `rgba(0, 245, 212, ${tr.alpha * 0.35})`; ctx.fill();
 });
-const pp = P(player.visualX + 0.5, player.visualY + 0.75);
-setS(pp);
+const pp = PP(player.visualX + 0.5, player.visualY + 0.75);
+if (!flat) setS(pp);
 const danceSwing = player.combo >= 3 ? Math.sin(now * 0.012 + player.dancePose) * (4 + comboIntensity * 6) * pp.scale : 0;
 const px = pp.x + danceSwing * 0.45;
 const py = pp.y - player.danceAnim * 7 * pp.scale;
@@ -5981,7 +5980,7 @@ bounce: player.danceAnim * 8, sway: danceSwing * 0.3, pose: player.dancePose, is
 ctx.restore();
 for (let i = shockwaves.length - 1; i >= 0; i--) {
 const sw = shockwaves[i]; sw.radius += 0.14; sw.alpha *= 0.9;
-const q = P(sw.col + 0.5, sw.row + 0.65);
+const q = PP(sw.col + 0.5, sw.row + 0.65);
 ctx.beginPath(); ctx.ellipse(q.x, q.y, sw.radius * (viewW / COLS) * q.scale, sw.radius * (viewW / COLS) * q.scale * 0.42, 0, 0, Math.PI * 2);
 ctx.strokeStyle = sw.color; ctx.globalAlpha = sw.alpha; ctx.lineWidth = 2.5; ctx.stroke(); ctx.globalAlpha = 1;
 if (sw.alpha < 0.05) shockwaves.splice(i, 1);
@@ -5989,7 +5988,7 @@ if (sw.alpha < 0.05) shockwaves.splice(i, 1);
 for (let i = particles.length - 1; i >= 0; i--) {
 const p = particles[i]; p.col += p.vx; p.row += p.vy; p.life -= 0.035;
 if (p.life <= 0) { particles.splice(i, 1); continue; }
-const q = P(p.col, p.row);
+const q = PP(p.col, p.row);
 ctx.fillStyle = p.color; ctx.globalAlpha = p.life; ctx.fillRect(q.x, q.y - 10 * q.scale, p.size * q.scale, p.size * q.scale);
 }
 ctx.globalAlpha = 1;
