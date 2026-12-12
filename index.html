@@ -993,6 +993,9 @@ display: grid;
 grid-template-columns: 1fr 1fr;
 gap: 8px;
 }
+.cam-slider { display:flex; flex-direction:column; gap:4px; color:#cbd5e1; font-size:10.5px; font-weight:800; letter-spacing:.7px; }
+.cam-slider b { color:#ff9e00; }
+.cam-slider input { width:100%; accent-color:#ff9e00; }
 .npc-config-trigger {
 background: rgba(0, 245, 212, 0.12);
 border: 1px solid rgba(0, 245, 212, 0.42);
@@ -1640,6 +1643,8 @@ Reach the <strong>Front Row (50m)</strong> on the beat while managing <strong>Hy
 <button type="button" class="npc-config-trigger" id="goToHubBtn">🏠 Go to Hub</button>
 <button type="button" class="npc-config-trigger" id="openNpcSubmenuBtn">⚙️ NPCs &amp; Bass</button>
 <button type="button" class="npc-config-trigger" id="replayTutorialBtn" style="grid-column: 1 / -1;">🎓 Replay Tutorial</button>
+<label class="cam-slider" style="grid-column: 1 / -1;"><span>📷 CAMERA HEIGHT <b id="camHeightVal"></b></span><input type="range" id="camHeightSlider" min="0" max="1" step="0.01" value="0.5"></label>
+<label class="cam-slider" style="grid-column: 1 / -1;"><span>🌅 HORIZON HEIGHT <b id="camHorizonVal"></b></span><input type="range" id="camHorizonSlider" min="0.05" max="0.4" step="0.01" value="0.21"></label>
 </div>
 </div>
 </div>
@@ -2400,9 +2405,28 @@ window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
 /* ===== CÁMARA 2.5D (perspectiva) ===== */
-const CAM_STD = { horizonYRatio: 0.21, groundYRatio: 0.90, nearHalfWidthRatio: 0.45, farHalfWidthRatio: 0.145, visibleDepthRows: 15.5, playerOffsetFromCam: 2.3 };
+const CAM_STD = { horizonYRatio: 0.21, groundYRatio: 0.90, nearHalfWidthRatio: 0.45, farHalfWidthRatio: 0.145, visibleDepthRows: 15.5, playerOffsetFromCam: 2.3, k: 0.135 };
 const CAM_AERIAL = { horizonYRatio: 0.10, groundYRatio: 0.95, nearHalfWidthRatio: 0.35, farHalfWidthRatio: 0.21, visibleDepthRows: 34.0, playerOffsetFromCam: 6.5 };
 let aerialBlend = 0;
+const camPrefs = { height: 0.5, horizon: 0.21 };
+try { Object.assign(camPrefs, JSON.parse(localStorage.getItem('rotc_cam_v1') || '{}')); } catch (e) {}
+function applyCamPrefs() {
+const h = Math.max(0, Math.min(1, +camPrefs.height || 0));
+CAM_STD.horizonYRatio = Math.max(0.05, Math.min(0.4, +camPrefs.horizon || 0.21));
+CAM_STD.k = 0.22 - 0.17 * h; CAM_STD.visibleDepthRows = 11 + 9 * h; CAM_STD.farHalfWidthRatio = 0.08 + 0.13 * h;
+}
+applyCamPrefs();
+(function initCamSliders() {
+const hs = document.getElementById('camHeightSlider'), zs = document.getElementById('camHorizonSlider');
+const hv = document.getElementById('camHeightVal'), zv = document.getElementById('camHorizonVal');
+if (!hs || !zs) return;
+hs.value = camPrefs.height; zs.value = camPrefs.horizon;
+const sync = () => { hv.textContent = Math.round(camPrefs.height * 100) + '%'; zv.textContent = Math.round(camPrefs.horizon * 100) + '%'; };
+const save = () => { applyCamPrefs(); sync(); try { localStorage.setItem('rotc_cam_v1', JSON.stringify(camPrefs)); } catch (e) {} };
+hs.addEventListener('input', () => { camPrefs.height = +hs.value; save(); });
+zs.addEventListener('input', () => { camPrefs.horizon = +zs.value; save(); });
+sync();
+})();
 function lerp25(a, b, t) { return a + (b - a) * t; }
 function getActiveCamParams() {
 const t = aerialBlend;
@@ -2413,7 +2437,7 @@ visibleDepthRows: lerp25(CAM_STD.visibleDepthRows, CAM_AERIAL.visibleDepthRows, 
 function projectPoint(col, row, camRow) {
 const cfg = getActiveCamParams();
 const dz = camRow - row;
-const k = lerp25(0.135, 0.065, aerialBlend);
+const k = lerp25(CAM_STD.k, 0.065, aerialBlend);
 const rawPersp = 1 / (1 + Math.max(-2.5, dz) * k);
 const maxPersp = 1 / (1 + cfg.visibleDepthRows * k);
 const t = Math.max(-0.25, Math.min(1.18, (1 - rawPersp) / (1 - maxPersp)));
@@ -2424,6 +2448,14 @@ const halfW = nearHalfW + t * (farHalfW - nearHalfW);
 const x = viewW * 0.5 + ((col / COLS) * 2 - 1) * halfW;
 return { x, y, scale: Math.max(0.16, halfW / nearHalfW), t, dz, halfW };
 }
+function indMix(rgb) { return [34 + (rgb[0] - 34) * 0.24 | 0, 40 + (rgb[1] - 40) * 0.24 | 0, 50 + (rgb[2] - 50) * 0.24 | 0]; }
+const NPC_ARCH25 = ['techwear', 'cybergoth', 'streetwear', 'minimalist'];
+const NPC_PAL25 = [
+{ top: '#1e293b', bottom: '#0f172a', skin: '#e0ac69', hair: '#1c1917' }, { top: '#27272a', bottom: '#18181b', skin: '#f1c27d', hair: '#e2e8f0' },
+{ top: '#3f1d2e', bottom: '#1f1219', skin: '#c68642', hair: '#09090b' }, { top: '#1c2b22', bottom: '#111a14', skin: '#ffdbac', hair: '#713f12' },
+{ top: '#2e1f47', bottom: '#171024', skin: '#8d5524', hair: '#f8fafc' }, { top: '#3b2314', bottom: '#1c110a', skin: '#f1c27d', hair: '#27272a' },
+{ top: '#163038', bottom: '#0b191e', skin: '#d2996c', hair: '#1e293b' }];
+let _seed = 0;
 function P(col, row) { return projectPoint(col, row, cameraRow); }
 // Escala los tamaños basados en cellW/cellH al tamaño en perspectiva de ese punto
 function setS(p) { cellW = cellH = (viewW / COLS) * p.scale * 0.9; }
@@ -2432,9 +2464,9 @@ const a = P(c, r), b = P(c + w, r), d = P(c + w, r + h), e = P(c, r + h);
 ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(d.x, d.y); ctx.lineTo(e.x, e.y); ctx.closePath(); ctx.stroke();
 }
 function drawFallbackHuman(x, y, color, arch) {
-const sc = cellW * 1.25 / 76;
-drawProportionedHuman25D(x, y + cellW * 0.38, sc, { archetype: arch || 'techwear',
-palette: { top: color, bottom: '#0f172a', accent: color, skin: '#e0ac69', hair: '#1c1917' }, pose: beatCount % 4 });
+const sc = cellW * 1.25 / 76, sd = Math.abs(_seed | 0), pal = NPC_PAL25[sd % NPC_PAL25.length];
+drawProportionedHuman25D(x, y + cellW * 0.38, sc, { archetype: arch || NPC_ARCH25[sd % 4],
+palette: Object.assign({ accent: color }, pal), pose: (beatCount + sd) % 4 });
 }
 
   /* =========================================================================
@@ -2645,9 +2677,10 @@ palette: { top: color, bottom: '#0f172a', accent: color, skin: '#e0ac69', hair: 
     // 1. Atmósfera de nave industrial oscura con neblina cálida/metálica
     const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 80);
     skyGrad.addColorStop(0, '#040507');
-    skyGrad.addColorStop(1, stage.bg);
+    skyGrad.addColorStop(1, '#0b0d12');
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, viewW, viewH);
+ctx.save(); ctx.globalAlpha = 0.09 + pulseScale * 0.06; ctx.fillStyle = stage.primary; ctx.fillRect(0, horizonY - 70, viewW, 140); ctx.restore();
 
     // 2. Vigas de techo (Trusses de acero) y focos industriales superiores
     ctx.save();
@@ -2700,7 +2733,7 @@ palette: { top: color, bottom: '#0f172a', accent: color, skin: '#e0ac69', hair: 
         if (pBL.y < horizonY - 25 || pTL.y > viewH + 40) continue;
 
         const isMetalPlate = (r % 4 === 0 && (c === 1 || c === 5));
-        const rgb = (r + c) % 2 === 0 ? stage.floorA : stage.floorB;
+        const rgb = indMix((r + c) % 2 === 0 ? stage.floorA : stage.floorB);
         const beatGlow = pulseScale * 0.06;
 
         ctx.beginPath();
@@ -6078,11 +6111,11 @@ const _cw0 = cellW, _ch0 = cellH;
 starterPickups.forEach(sp => {
 if (sp.row < startVisRow || sp.row > endVisRow) return;
 const def = CONSUMABLE_CATALOG[sp.consumableId];
-const _p = P(sp.col + 0.5, sp.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y;
+const _p = P(sp.col + 0.5, sp.row + 0.5); setS(_p); _seed = (sp.col * 7 + sp.row * 3) | 0; const cx = _p.x, cy = _p.y;
 const bob = Math.sin(now * 0.007 + sp.col) * 4;
 const boxW = cellW * 0.78, boxH = cellH * 0.78;
 ctx.fillStyle = 'rgba(14, 10, 30, 0.9)'; ctx.strokeStyle = def.color; ctx.lineWidth = 2.2;
-ctx.beginPath(); ctx.roundRect(cx - boxW / 2, cy - boxH / 2 + bob, boxW, boxH, 10); ctx.fill(); ctx.stroke();
+{ const _f = ctx.fillStyle; ctx.beginPath(); ctx.ellipse(cx, cy + boxH * 0.5, boxW * 0.42, boxH * 0.14, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fill(); ctx.fillStyle = _f; ctx.beginPath(); ctx.arc(cx, cy + bob, boxW * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
 if (def.id === 'water') drawWaterBottle(ctx, cx, cy - 3 + bob, Math.min(cellW, cellH) * 0.48);
 else { ctx.font = '18px system-ui'; ctx.textAlign = 'center'; ctx.fillText(def.emoji, cx, cy + 4 + bob); }
 ctx.font = '900 7.5px system-ui'; ctx.fillStyle = def.color; ctx.textAlign = 'center';
@@ -6090,13 +6123,13 @@ ctx.fillText(def.name.toUpperCase(), cx, cy + boxH * 0.42 + bob);
 });
 if (tutorialShadesPickup && tutorialShadesPickup.row >= startVisRow && tutorialShadesPickup.row <= endVisRow) {
 const acc = ACCESSORIES.find(a => a.id === tutorialShadesPickup.accId) || ACCESSORIES[0];
-const _p = P(tutorialShadesPickup.col + 0.5, tutorialShadesPickup.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y;
+const _p = P(tutorialShadesPickup.col + 0.5, tutorialShadesPickup.row + 0.5); setS(_p); _seed = (tutorialShadesPickup.col * 7 + tutorialShadesPickup.row * 3) | 0; const cx = _p.x, cy = _p.y;
 const bob = Math.sin(now * 0.009) * 4;
 const boxW = cellW * 0.84, boxH = cellH * 0.84;
 ctx.save();
 ctx.shadowBlur = 16; ctx.shadowColor = acc.color;
 ctx.fillStyle = 'rgba(14, 16, 38, 0.94)'; ctx.strokeStyle = acc.color; ctx.lineWidth = 2.6;
-ctx.beginPath(); ctx.roundRect(cx - boxW / 2, cy - boxH / 2 + bob, boxW, boxH, 12); ctx.fill(); ctx.stroke();
+{ const _f = ctx.fillStyle; ctx.beginPath(); ctx.ellipse(cx, cy + boxH * 0.5, boxW * 0.42, boxH * 0.14, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fill(); ctx.fillStyle = _f; ctx.beginPath(); ctx.arc(cx, cy + bob, boxW * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
 ctx.shadowBlur = 0;
 ctx.font = '20px system-ui'; ctx.textAlign = 'center';
 ctx.fillText(acc.emoji, cx, cy + 3 + bob);
@@ -6106,7 +6139,7 @@ ctx.restore();
 }
 floorCollectibles.forEach(it => {
 if (it.row < startVisRow || it.row > endVisRow) return;
-const _p = P(it.col + 0.5, it.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y, bob = Math.sin(now * 0.008 + it.row) * 4;
+const _p = P(it.col + 0.5, it.row + 0.5); setS(_p); _seed = (it.col * 7 + it.row * 3) | 0; const cx = _p.x, cy = _p.y, bob = Math.sin(now * 0.008 + it.row) * 4;
 if (it.type === 'vinyl') {
 ctx.beginPath(); ctx.arc(cx, cy + bob, 11, 0, Math.PI * 2); ctx.fillStyle = '#14141f'; ctx.fill();
 ctx.strokeStyle = '#fee440'; ctx.lineWidth = 2.5; ctx.stroke();
@@ -6120,7 +6153,7 @@ ctx.font = '18px system-ui'; ctx.textAlign = 'center'; ctx.fillText(it.item.emoj
 subwoofers.forEach(sub => {
 if (sub.row < startVisRow - 1 || sub.row > endVisRow + 1) return;
 sub.pulse *= 0.85;
-const _p = P(sub.col + 0.5, sub.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y;
+const _p = P(sub.col + 0.5, sub.row + 0.5); setS(_p); _seed = (sub.col * 7 + sub.row * 3) | 0; const cx = _p.x, cy = _p.y;
 const aboutToPulse = (beatCount % 2 === 1);
 if (aboutToPulse || psyVision) {
 ctx.save();
@@ -6130,14 +6163,15 @@ ctx.setLineDash([4, 3]);
 strokeTile(sub.col - 1, sub.row - 1, 3, 3);
 ctx.restore();
 }
-const sSize = Math.min(cellW, cellH) * 0.72 + sub.pulse * 6;
-ctx.fillStyle = '#18142b'; ctx.strokeStyle = stage.accent; ctx.lineWidth = 2;
-ctx.fillRect(cx - sSize / 2, cy - sSize / 2, sSize, sSize); ctx.strokeRect(cx - sSize / 2, cy - sSize / 2, sSize, sSize);
-ctx.beginPath(); ctx.arc(cx, cy, sSize * 0.3, 0, Math.PI * 2); ctx.fillStyle = stage.primary; ctx.fill();
+const w = cellW * (0.62 + sub.pulse * 0.08), h = cellW * (0.9 + sub.pulse * 0.1), by = cy + cellW * 0.32;
+ctx.save(); ctx.fillStyle = '#111318'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = Math.max(1, cellW * 0.03);
+ctx.fillRect(cx - w / 2, by - h, w, h); ctx.strokeRect(cx - w / 2, by - h, w, h);
+for (const yy of [by - h * 0.3, by - h * 0.72]) { ctx.beginPath(); ctx.arc(cx, yy, w * 0.28, 0, Math.PI * 2); ctx.fillStyle = '#07080b'; ctx.fill(); ctx.strokeStyle = stage.primary; ctx.stroke(); }
+ctx.restore();
 });
 moshPits.forEach(m => {
 if (m.row < startVisRow - 2 || m.row > endVisRow + 2) return;
-const _p = P(m.col + 0.5, m.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y;
+const _p = P(m.col + 0.5, m.row + 0.5); setS(_p); _seed = (m.col * 7 + m.row * 3) | 0; const cx = _p.x, cy = _p.y;
 const beatStep = npcConfig.moshPits.params.beatStep.value;
 const beatsUntilToggle = beatStep - (beatCount % beatStep);
 const aboutToExpand = !m.expanded && beatsUntilToggle === 1;
@@ -6169,21 +6203,21 @@ ctx.beginPath(); ctx.arc(dx, dy, Math.min(cellW, cellH) * 0.18, 0, Math.PI * 2);
 const dBounce = npcConfig.festivalDancers.params.bounce.value;
 festivalDancers.forEach(fd => {
 if (fd.row < startVisRow || fd.row > endVisRow) return;
-const _p = P(fd.col + 0.5, fd.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y - Math.abs(Math.sin(now * 0.008 + fd.phase)) * dBounce;
+const _p = P(fd.col + 0.5, fd.row + 0.5); setS(_p); _seed = (fd.col * 7 + fd.row * 3) | 0; const cx = _p.x, cy = _p.y - Math.abs(Math.sin(now * 0.008 + fd.phase)) * dBounce;
 if (!SPRITES.drawNpc('festivalDancers', cx, cy, npcSize(), npcVariant(fd.col, fd.row), crowdStageDir(fd.col, fd.row))) {
 drawFallbackHuman(cx, cy, fd.color);
 }
 });
 quietNpcs.forEach(q => {
 if (q.row < startVisRow || q.row > endVisRow) return;
-const _p = P(q.col + 0.5, q.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y;
+const _p = P(q.col + 0.5, q.row + 0.5); setS(_p); _seed = (q.col * 7 + q.row * 3) | 0; const cx = _p.x, cy = _p.y;
 if (!SPRITES.drawNpc('quietNpcs', cx, cy, npcSize(), npcVariant(q.col, q.row), crowdStageDir(q.col, q.row))) {
 drawFallbackHuman(cx, cy, '#4a4e69');
 }
 });
 fanDancers.forEach(f => {
 if (f.row < startVisRow || f.row > endVisRow) return;
-const _p = P(f.col + 0.5, f.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y;
+const _p = P(f.col + 0.5, f.row + 0.5); setS(_p); _seed = (f.col * 7 + f.row * 3) | 0; const cx = _p.x, cy = _p.y;
 if (!SPRITES.drawNpc('fanDancers', cx, cy, npcSize(), npcVariant(f.col, f.row), crowdStageDir(f.col, f.row))) {
 drawFallbackHuman(cx, cy, '#00bbf9');
 }
@@ -6194,14 +6228,14 @@ ctx.fillStyle = 'rgba(0, 187, 249, 0.28)'; ctx.fill();
 });
 cameraNpcs.forEach(cam => {
 if (cam.row < startVisRow || cam.row > endVisRow) return;
-const _p = P(cam.col + 0.5, cam.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y;
+const _p = P(cam.col + 0.5, cam.row + 0.5); setS(_p); _seed = (cam.col * 7 + cam.row * 3) | 0; const cx = _p.x, cy = _p.y;
 if (!SPRITES.drawNpc('cameraNpcs', cx, cy, npcSize(), npcVariant(cam.col, cam.row), crowdStageDir(cam.col, cam.row))) {
 drawFallbackHuman(cx, cy, '#4cc9f0');
 }
 });
 totemHolders.forEach(th => {
 if (th.row < startVisRow || th.row > endVisRow) return;
-const _p = P(th.col + 0.5, th.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y;
+const _p = P(th.col + 0.5, th.row + 0.5); setS(_p); _seed = (th.col * 7 + th.row * 3) | 0; const cx = _p.x, cy = _p.y;
 if (!SPRITES.drawNpc('totemHolders', cx, cy, npcSize(), npcVariant(th.col, th.row), crowdStageDir(th.col, th.row))) {
 drawFallbackHuman(cx, cy, th.color);
 }
@@ -6209,7 +6243,7 @@ drawFallbackHuman(cx, cy, th.color);
 poiSpinners.forEach(ps => {
 if (ps.row < startVisRow || ps.row > endVisRow) return;
 ps.angle += 0.14;
-const _p = P(ps.col + 0.5, ps.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y, orbitR = cellW * (ps.wide ? 0.72 : 0.42);
+const _p = P(ps.col + 0.5, ps.row + 0.5); setS(_p); _seed = (ps.col * 7 + ps.row * 3) | 0; const cx = _p.x, cy = _p.y, orbitR = cellW * (ps.wide ? 0.72 : 0.42);
 if (!SPRITES.drawNpc('poiSpinners', cx, cy, npcSize(), npcVariant(ps.col, ps.row), crowdStageDir(ps.col, ps.row))) {
 drawFallbackHuman(cx, cy, '#b5179e');
 }
@@ -6228,7 +6262,7 @@ drawFallbackHuman(cx, cy, '#f72585');
 });
 drinkNpcs.forEach(dn => {
 if (dn.row < startVisRow || dn.row > endVisRow) return;
-const _p = P(dn.col + 0.5, dn.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y;
+const _p = P(dn.col + 0.5, dn.row + 0.5); setS(_p); _seed = (dn.col * 7 + dn.row * 3) | 0; const cx = _p.x, cy = _p.y;
 if (!SPRITES.drawNpc('drinkNpcs', cx, cy, npcSize(), npcVariant(dn.col, dn.row), crowdStageDir(dn.col, dn.row))) {
 drawFallbackHuman(cx, cy, '#38bdf8');
 }
@@ -6264,7 +6298,7 @@ drawFallbackHuman(cx, cy, '#e0aaff');
 });
 singerNpcs.forEach(sg => {
 if (sg.row < startVisRow - 1 || sg.row > endVisRow + 1) return;
-const _p = P(sg.col + 0.5, sg.row + 0.5); setS(_p); const cx = _p.x, cy = _p.y;
+const _p = P(sg.col + 0.5, sg.row + 0.5); setS(_p); _seed = (sg.col * 7 + sg.row * 3) | 0; const cx = _p.x, cy = _p.y;
 const singing = currentSongSection === VOCAL_SECTION;
 ctx.beginPath(); ctx.arc(cx, cy, Math.min(cellW, cellH) * (singing ? 0.62 + pulseScale * 0.14 : 0.44), 0, Math.PI * 2);
 ctx.strokeStyle = singing ? '#ff007f' : 'rgba(255, 0, 127, 0.35)'; ctx.lineWidth = singing ? 2.5 : 1.5; ctx.stroke();
@@ -6351,6 +6385,7 @@ cellW = _cw0; cellH = _ch0;
 // (overlays planos pendientes de versión 2.5D: drawTutorialWall, drawTutorialGuides, drawSecretRoomSign, drawSwipeAimOverlay)
 drawPlayerAndParticles(now, cameraRow);
 cellW = _cw0; cellH = _ch0;
+{ const vg = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.25, W / 2, H * 0.55, H * 0.8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
 if (psyVision) {
 ctx.fillStyle = 'rgba(192, 132, 252, 0.08)';
 ctx.fillRect(0, 0, W, H);
