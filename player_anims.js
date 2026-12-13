@@ -1,6 +1,6 @@
 // player_anims.js — decide QUÉ animación se reproduce y CUÁNDO,
-// e incluye un generador procedural Y2K Techno/Rave para el personaje 'player1'
-// con soporte de 8 direcciones y todas las animaciones del estado.
+// y genera la hoja procedural Y2K Tecno Industrial / Rave para 'player1'
+// compatible con manifest.js (celdas 72x68, 8 direcciones + acciones).
 //
 // Se carga con <script src="player_anims.js"></script> DESPUÉS de manifest.js
 // y ANTES del script principal del juego.
@@ -13,18 +13,11 @@
   // Ventana de movimiento tras cada paso (debe coincidir con playerFx.moveUntil del juego).
   const MOVE_WINDOW_MS = 160;
 
-  // Las 8 direcciones. "down" = hacia abajo en pantalla (fila + 1).
-  const DIRS = ['down', 'down_right', 'right', 'up_right', 'up', 'up_left', 'left', 'down_left'];
+  // Las 8 direcciones en el mismo orden de filas (+0..+7) que manifest.js
+  const DIRS = ['up', 'up_right', 'right', 'down_right', 'down', 'down_left', 'left', 'up_left'];
 
   // ---------------------------------------------------------------------------
   // ESTADOS
-  //   anim    : nombre base en manifest.js (las direccionales se expanden a anim_dir)
-  //   dirs    : true si la animación existe en 8 direcciones
-  //   clock   : 'beat'   -> un frame por beat de la música
-  //             'window' -> un ciclo completo dentro de MOVE_WINDOW_MS (cada paso)
-  //             'time'   -> un frame cada frameMs
-  //   once    : acción de una sola vez; se queda en el último frame y devuelve done:true
-  //   frameMs : ms por frame (solo acciones / clock 'time')
   // ---------------------------------------------------------------------------
   const STATES = {
     idle:      { anim: 'idle',      dirs: true,  clock: 'beat' },
@@ -37,7 +30,6 @@
   };
 
   // Reglas en orden de prioridad (la primera que cumple gana).
-  // ctx.action ('smoke' | 'drink' | 'fall' | 'celebrate') gana sobre todo lo demás.
   const RULES = [
     { state: null,    when: (c) => !!(c.action && STATES[c.action] && STATES[c.action].once), pick: (c) => c.action },
     { state: 'dance', when: (c) => !!c.dancing },
@@ -46,58 +38,26 @@
   ];
 
   // ---------------------------------------------------------------------------
-  // Paleta & Diseño Y2K Tecno Industrial / Rave para 'player1'
+  // Paleta & Generador Y2K Tecno Industrial / Rave (celdas 72x68)
   // ---------------------------------------------------------------------------
-  const CELL_W = 64;
-  const CELL_H = 64;
+  const CELL_W = 72;
+  const CELL_H = 68;
 
   const PALETTE = {
     outline: '#090a0f',
-    suitDark: '#12141c',
-    suitMid: '#1e2230',
-    suitLight: '#2e3447',
-    chrome: '#cfd8ea',
+    suitDark: '#101218',
+    suitMid: '#1c202c',
+    suitLight: '#2c3244',
+    chrome: '#d4deef',
     chromeBright: '#ffffff',
     skin: '#e8c5b8',
-    skinShadow: '#b88c7e',
-    hair: '#14151d',
-    hairHighlight: '#48526b',
-    visorCyan: '#29f0ff',
-    ravePink: '#ff2e93',
-    raveLime: '#b8ff2c',
-    smoke: 'rgba(218, 228, 245, 0.72)',
-    drinkGlow: '#29f0ff'
+    hair: '#13141b',
+    hairHighlight: '#4e5975',
+    visorCyan: '#00f5d4',
+    ravePink: '#ff007f',
+    smoke: 'rgba(220, 230, 248, 0.75)',
+    drinkGlow: '#00f5d4'
   };
-
-  // Definición de filas y frames de player1 (8 dirs para idle, move, dance + acciones)
-  // Filas 0..7   : idle (8 direcciones)
-  // Filas 8..15  : move (8 direcciones)
-  // Filas 16..23 : dance (8 direcciones)
-  // Fila 24      : smoke (4 frames)
-  // Fila 25      : drink (4 frames)
-  // Fila 26      : fall (4 frames)
-  // Fila 27      : celebrate (4 frames)
-  function buildPlayer1ManifestEntry() {
-    const dirMap = {};
-    DIRS.forEach((d, idx) => {
-      dirMap[d] = { o: idx, flip: false };
-    });
-
-    return {
-      frameW: CELL_W,
-      frameH: CELL_H,
-      dirs: dirMap,
-      anims: {
-        idle:      { row: 0,  n: 4, dirs: true },
-        move:      { row: 8,  n: 6, dirs: true },
-        dance:     { row: 16, n: 6, dirs: true },
-        smoke:     { row: 24, n: 4, dirs: false },
-        drink:     { row: 25, n: 4, dirs: false },
-        fall:      { row: 26, n: 4, dirs: false },
-        celebrate: { row: 27, n: 4, dirs: false }
-      }
-    };
-  }
 
   function getDirVector(dir) {
     switch (dir) {
@@ -113,282 +73,252 @@
     }
   }
 
-  // Dibuja un frame estilizado Y2K tecno-rave femenino en (ox, oy)
   function drawStylizedFrame(g, ox, oy, opts) {
-    const {
-      dir = 'down',
-      state = 'idle',
-      frameIdx = 0
-    } = opts;
+    const dir = opts.dir || 'down';
+    const state = opts.state || 'idle';
+    const frameIdx = opts.frameIdx || 0;
 
     const v = getDirVector(dir);
     const cx = ox + CELL_W / 2;
     const baseY = oy + CELL_H - 7;
 
-    // Sombra / aro de piso rave sutil
+    // Aro / sombra de pista rave
     g.save();
-    g.strokeStyle = state === 'dance' ? 'rgba(41, 240, 255, 0.45)' : 'rgba(0, 0, 0, 0.55)';
+    g.strokeStyle = state === 'dance' ? 'rgba(0, 245, 212, 0.5)' : 'rgba(0, 0, 0, 0.55)';
     g.lineWidth = state === 'dance' ? 2 : 1.5;
     g.fillStyle = 'rgba(9, 10, 15, 0.65)';
     g.beginPath();
-    g.ellipse(cx, baseY + 1, state === 'dance' ? 15 : 12, 4.5, 0, 0, Math.PI * 2);
+    g.ellipse(cx, baseY + 1, state === 'dance' ? 16 : 13, 4.8, 0, 0, Math.PI * 2);
     g.fill();
     g.stroke();
     g.restore();
 
-    // Cálculo de poses según estado y frame
     let bobY = 0;
-    let tiltX = v.dx * 2.5;
+    let tiltX = v.dx * 2.6;
     let lean = 0;
     let leftLegY = 0, rightLegY = 0;
-    let leftLegX = -4, rightLegX = 4;
+    let leftLegX = -4.5, rightLegX = 4.5;
     let armSwing = 0;
     let armRaise = 0;
     let fallAngle = 0;
 
+    const phase = (frameIdx % 4) / 4 * Math.PI * 2;
+
     if (state === 'idle') {
-      const phase = (frameIdx % 4) / 4 * Math.PI * 2;
-      bobY = Math.sin(phase) * 1.4;
-      armSwing = Math.cos(phase) * 1.5;
+      bobY = Math.sin(phase) * 1.5;
+      armSwing = Math.cos(phase) * 1.4;
     } else if (state === 'move') {
-      const phase = (frameIdx % 6) / 6 * Math.PI * 2;
-      bobY = -Math.abs(Math.sin(phase)) * 2.5;
-      leftLegY = Math.sin(phase) * 3.5;
-      rightLegY = -Math.sin(phase) * 3.5;
-      leftLegX = -4 + Math.cos(phase) * 2.5;
-      rightLegX = 4 - Math.cos(phase) * 2.5;
-      armSwing = -Math.sin(phase) * 3.5;
+      bobY = -Math.abs(Math.sin(phase)) * 2.8;
+      leftLegY = Math.sin(phase) * 3.8;
+      rightLegY = -Math.sin(phase) * 3.8;
+      leftLegX = -4.5 + Math.cos(phase) * 2.8;
+      rightLegX = 4.5 - Math.cos(phase) * 2.8;
+      armSwing = -Math.sin(phase) * 3.8;
     } else if (state === 'dance') {
-      const phase = (frameIdx % 6) / 6 * Math.PI * 2;
-      bobY = -Math.abs(Math.sin(phase)) * 3.2;
-      tiltX = Math.sin(phase) * 4.5;
-      leftLegX = -5 + Math.sin(phase) * 2.5;
-      rightLegX = 5 - Math.sin(phase) * 2.5;
-      leftLegY = Math.min(0, Math.cos(phase) * 2.5);
-      rightLegY = Math.min(0, -Math.cos(phase) * 2.5);
-      armRaise = -5 + Math.sin(phase * 2) * 3;
-      armSwing = Math.cos(phase) * 4;
+      bobY = -Math.abs(Math.sin(phase)) * 3.4;
+      tiltX = Math.sin(phase) * 4.8;
+      leftLegX = -5.5 + Math.sin(phase) * 2.6;
+      rightLegX = 5.5 - Math.sin(phase) * 2.6;
+      leftLegY = Math.min(0, Math.cos(phase) * 2.6);
+      rightLegY = Math.min(0, -Math.cos(phase) * 2.6);
+      armRaise = -5.5 + Math.sin(phase * 2) * 3.2;
+      armSwing = Math.cos(phase) * 4.2;
     } else if (state === 'smoke') {
-      const p = Math.min(3, frameIdx % 4);
+      const p = frameIdx % 4;
       bobY = p === 1 ? 1 : 0;
-      armRaise = p >= 1 ? -4 : -1;
+      armRaise = p >= 1 ? -4.5 : -1;
     } else if (state === 'drink') {
-      const p = Math.min(3, frameIdx % 4);
-      armRaise = p >= 1 && p <= 2 ? -6 : -2;
+      const p = frameIdx % 4;
+      armRaise = p >= 1 && p <= 2 ? -6.5 : -2;
       lean = p >= 1 && p <= 2 ? -0.06 : 0;
     } else if (state === 'fall') {
-      const p = Math.min(3, frameIdx % 4);
-      fallAngle = [0.12, 0.45, 0.95, 1.38][p];
-      bobY = p * 2.2;
+      const p = frameIdx % 4;
+      fallAngle = [0.14, 0.5, 1.0, 1.42][p];
+      bobY = p * 2.4;
     } else if (state === 'celebrate') {
-      const p = Math.min(3, frameIdx % 4);
-      bobY = p % 2 === 1 ? -4 : -1;
-      armRaise = -8;
-      armSwing = (p % 2 === 0 ? 1 : -1) * 3;
+      const p = frameIdx % 4;
+      bobY = p % 2 === 1 ? -4.2 : -1;
+      armRaise = -8.5;
+      armSwing = (p % 2 === 0 ? 1 : -1) * 3.2;
     }
 
     g.save();
     g.translate(cx, baseY - 2 + bobY);
-    if (fallAngle) {
-      g.rotate(fallAngle);
-    } else if (lean) {
-      g.rotate(lean);
-    }
+    if (fallAngle) g.rotate(fallAngle);
+    else if (lean) g.rotate(lean);
 
-    const headShiftX = v.dx * 2 + tiltX * 0.45;
-    const headShiftY = -28 + v.dy * 1.2;
+    const headShiftX = v.dx * 2.2 + tiltX * 0.45;
+    const headShiftY = -30 + v.dy * 1.2;
 
-    // --- PIERNAS Y BOTAS PLATAFORMA INDUSTRIALES ---
+    // --- PIERNAS Y BOTAS DE PLATAFORMA INDUSTRIALES ---
     g.lineCap = 'round';
     g.lineJoin = 'round';
 
-    // Pierna izquierda
-    g.strokeStyle = PALETTE.outline;
-    g.lineWidth = 6.2;
-    g.beginPath();
-    g.moveTo(leftLegX * 0.6, -13);
-    g.lineTo(leftLegX, -4 + leftLegY);
-    g.stroke();
+    const drawLeg = (lx, ly) => {
+      g.strokeStyle = PALETTE.outline;
+      g.lineWidth = 6.5;
+      g.beginPath();
+      g.moveTo(lx * 0.6, -14);
+      g.lineTo(lx, -4.5 + ly);
+      g.stroke();
 
-    g.strokeStyle = PALETTE.suitMid;
-    g.lineWidth = 3.6;
-    g.beginPath();
-    g.moveTo(leftLegX * 0.6, -13);
-    g.lineTo(leftLegX, -4 + leftLegY);
-    g.stroke();
+      g.strokeStyle = PALETTE.suitMid;
+      g.lineWidth = 3.8;
+      g.beginPath();
+      g.moveTo(lx * 0.6, -14);
+      g.lineTo(lx, -4.5 + ly);
+      g.stroke();
 
-    // Bota izquierda con suela plataforma metálica
-    g.fillStyle = PALETTE.suitDark;
-    g.strokeStyle = PALETTE.outline;
-    g.lineWidth = 1.6;
-    g.fillRect(leftLegX - 3.5, -4 + leftLegY, 7, 4.5);
-    g.strokeRect(leftLegX - 3.5, -4 + leftLegY, 7, 4.5);
-    g.fillStyle = PALETTE.chrome;
-    g.fillRect(leftLegX - 3.5, -1 + leftLegY, 7, 1.6);
+      // Bota plataforma negra con suela cromada
+      g.fillStyle = PALETTE.suitDark;
+      g.strokeStyle = PALETTE.outline;
+      g.lineWidth = 1.6;
+      g.fillRect(lx - 3.8, -4.5 + ly, 7.6, 4.8);
+      g.strokeRect(lx - 3.8, -4.5 + ly, 7.6, 4.8);
+      g.fillStyle = PALETTE.chrome;
+      g.fillRect(lx - 3.8, -1.2 + ly, 7.6, 1.7);
+    };
 
-    // Pierna derecha
-    g.strokeStyle = PALETTE.outline;
-    g.lineWidth = 6.2;
-    g.beginPath();
-    g.moveTo(rightLegX * 0.6, -13);
-    g.lineTo(rightLegX, -4 + rightLegY);
-    g.stroke();
+    drawLeg(leftLegX, leftLegY);
+    drawLeg(rightLegX, rightLegY);
 
-    g.strokeStyle = PALETTE.suitMid;
-    g.lineWidth = 3.6;
-    g.beginPath();
-    g.moveTo(rightLegX * 0.6, -13);
-    g.lineTo(rightLegX, -4 + rightLegY);
-    g.stroke();
-
-    // Bota derecha con plataforma
-    g.fillStyle = PALETTE.suitDark;
-    g.strokeStyle = PALETTE.outline;
-    g.lineWidth = 1.6;
-    g.fillRect(rightLegX - 3.5, -4 + rightLegY, 7, 4.5);
-    g.strokeRect(rightLegX - 3.5, -4 + rightLegY, 7, 4.5);
-    g.fillStyle = PALETTE.chrome;
-    g.fillRect(rightLegX - 3.5, -1 + rightLegY, 7, 1.6);
-
-    // --- TORSO ESTILIZADO Y2K / ARNESES INDUSTRIALES ---
+    // --- TORSO Y2K CON ARNÉS INDUSTRIAL ---
     g.fillStyle = PALETTE.suitDark;
     g.strokeStyle = PALETTE.outline;
     g.lineWidth = 1.8;
     g.beginPath();
-    g.moveTo(-5.5 + tiltX * 0.25, -24);
-    g.lineTo(5.5 + tiltX * 0.25, -24);
-    g.lineTo(4.2, -13);
-    g.lineTo(-4.2, -13);
+    g.moveTo(-5.8 + tiltX * 0.25, -25.5);
+    g.lineTo(5.8 + tiltX * 0.25, -25.5);
+    g.lineTo(4.4, -14);
+    g.lineTo(-4.4, -14);
     g.closePath();
     g.fill();
     g.stroke();
 
-    // Cinturón/arnés con hebilla cromada y acento neón
+    // Correas cruzadas + hebilla cromada + núcleo neón
+    g.strokeStyle = PALETTE.suitLight;
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(-4.8 + tiltX * 0.2, -25);
+    g.lineTo(3.8, -16.5);
+    g.moveTo(4.8 + tiltX * 0.2, -25);
+    g.lineTo(-3.8, -16.5);
+    g.stroke();
+
     g.fillStyle = PALETTE.chrome;
-    g.fillRect(-4.5, -15.5, 9, 2.2);
+    g.fillRect(-4.8, -16.5, 9.6, 2.3);
     g.fillStyle = PALETTE.visorCyan;
-    g.fillRect(-1.2, -15.5, 2.4, 2.2);
+    g.fillRect(-1.3, -16.5, 2.6, 2.3);
 
     // --- BRAZOS ---
     const drawArm = (side) => {
-      const sx = side * 5.2 + tiltX * 0.25;
-      const sy = -22.5;
-      const ex = side * (7.2 + Math.abs(armSwing) * 0.35) + armSwing * 0.5;
-      const ey = -14.5 + armRaise + (side < 0 ? armSwing * 0.4 : -armSwing * 0.4);
+      const sx = side * 5.6 + tiltX * 0.25;
+      const sy = -24;
+      const ex = side * (7.6 + Math.abs(armSwing) * 0.35) + armSwing * 0.5;
+      const ey = -15.5 + armRaise + (side < 0 ? armSwing * 0.4 : -armSwing * 0.4);
 
       g.strokeStyle = PALETTE.outline;
-      g.lineWidth = 4.6;
+      g.lineWidth = 4.8;
       g.beginPath();
       g.moveTo(sx, sy);
       g.lineTo(ex, ey);
       g.stroke();
 
       g.strokeStyle = PALETTE.suitLight;
-      g.lineWidth = 2.4;
+      g.lineWidth = 2.5;
       g.beginPath();
       g.moveTo(sx, sy);
       g.lineTo(ex, ey);
       g.stroke();
 
-      // Guante / muñequera metálica
       g.fillStyle = PALETTE.chrome;
       g.beginPath();
-      g.arc(ex, ey, 2.1, 0, Math.PI * 2);
+      g.arc(ex, ey, 2.2, 0, Math.PI * 2);
       g.fill();
     };
 
     drawArm(-1);
     drawArm(1);
 
-    // --- CABEZA, CABELLO ESTILIZADO Y2K Y GAFAS/VISOR RAVE ---
+    // --- CABEZA, CABELLO Y2K Y VISOR RAVE ---
     g.save();
     g.translate(headShiftX, headShiftY);
 
-    // Cabello largo/estilizado trasero si no mira completamente de frente
     g.fillStyle = PALETTE.hair;
     g.strokeStyle = PALETTE.outline;
     g.lineWidth = 1.8;
     g.beginPath();
-    g.moveTo(-7.5, -5);
-    g.quadraticCurveTo(0, -13, 7.5, -5);
-    g.lineTo(8.5, 5.5);
-    g.lineTo(4.5, 3);
-    g.lineTo(0, 6.5);
-    g.lineTo(-4.5, 3);
-    g.lineTo(-8.5, 5.5);
+    g.moveTo(-8, -5.2);
+    g.quadraticCurveTo(0, -13.5, 8, -5.2);
+    g.lineTo(9, 6);
+    g.lineTo(4.8, 3.2);
+    g.lineTo(0, 6.8);
+    g.lineTo(-4.8, 3.2);
+    g.lineTo(-9, 6);
     g.closePath();
     g.fill();
     g.stroke();
 
-    // Rostro
     g.fillStyle = v.back ? PALETTE.hair : PALETTE.skin;
     g.beginPath();
-    g.arc(0, -2, 6.2, 0, Math.PI * 2);
+    g.arc(0, -2, 6.5, 0, Math.PI * 2);
     g.fill();
     g.stroke();
 
-    // Coletas / mechones Y2K con reflejo metálico
+    // Mechones laterales Y2K con brillo metálico
     g.strokeStyle = PALETTE.hairHighlight;
-    g.lineWidth = 1.6;
+    g.lineWidth = 1.7;
     g.beginPath();
-    g.moveTo(-6.2, -3);
-    g.lineTo(-8.2, 3.5);
-    g.moveTo(6.2, -3);
-    g.lineTo(8.2, 3.5);
+    g.moveTo(-6.5, -3);
+    g.lineTo(-8.8, 4);
+    g.moveTo(6.5, -3);
+    g.lineTo(8.8, 4);
     g.stroke();
 
-    // Si mira hacia adelante o en diagonal frontal: visor / gafas Y2K
     if (!v.back) {
-      const lookX = v.dx * 2.2;
+      const lookX = v.dx * 2.3;
       g.fillStyle = PALETTE.suitDark;
       g.strokeStyle = PALETTE.chrome;
       g.lineWidth = 1.2;
-      g.fillRect(-5.2 + lookX, -4.5, 10.4, 3.6);
-      g.strokeRect(-5.2 + lookX, -4.5, 10.4, 3.6);
+      g.fillRect(-5.5 + lookX, -4.6, 11, 3.8);
+      g.strokeRect(-5.5 + lookX, -4.6, 11, 3.8);
 
-      // Brillo neón cian / rosa en el visor
       g.fillStyle = state === 'celebrate' ? PALETTE.ravePink : PALETTE.visorCyan;
-      g.fillRect(-4.2 + lookX, -3.5, 3.5, 1.6);
-      g.fillRect(0.8 + lookX, -3.5, 3.5, 1.6);
+      g.fillRect(-4.4 + lookX, -3.6, 3.7, 1.7);
+      g.fillRect(0.8 + lookX, -3.6, 3.7, 1.7);
     } else {
-      // Detalle trasero de clip/hebilla Y2K en el cabello
       g.fillStyle = PALETTE.ravePink;
-      g.fillRect(-2, -4.5, 4, 2);
+      g.fillRect(-2.2, -4.6, 4.4, 2.2);
     }
 
     g.restore();
 
-    // --- EFECTOS VISUALES DE ACCIONES ---
+    // --- EFECTOS DE ACCIONES ---
     if (state === 'smoke') {
-      const p = Math.min(3, frameIdx % 4);
+      const p = frameIdx % 4;
       g.fillStyle = PALETTE.smoke;
       for (let i = 0; i <= p; i++) {
         g.beginPath();
-        g.arc(headShiftX + 6 + i * 2.5, headShiftY - 4 - i * 4.5, 2.2 + i * 0.9, 0, Math.PI * 2);
+        g.arc(headShiftX + 6.5 + i * 2.6, headShiftY - 4 - i * 4.6, 2.3 + i * 0.9, 0, Math.PI * 2);
         g.fill();
       }
     } else if (state === 'drink') {
-      const p = Math.min(3, frameIdx % 4);
+      const p = frameIdx % 4;
       g.fillStyle = PALETTE.drinkGlow;
       g.strokeStyle = PALETTE.chromeBright;
       g.lineWidth = 1;
-      g.fillRect(6, -19 + armRaise * 0.5, 4.2, 5.5);
-      g.strokeRect(6, -19 + armRaise * 0.5, 4.2, 5.5);
+      g.fillRect(6.5, -20 + armRaise * 0.5, 4.4, 5.8);
+      g.strokeRect(6.5, -20 + armRaise * 0.5, 4.4, 5.8);
       if (p >= 2) {
         g.beginPath();
-        g.arc(8.1, -21 + armRaise * 0.5, 1.6, 0, Math.PI * 2);
+        g.arc(8.7, -22 + armRaise * 0.5, 1.7, 0, Math.PI * 2);
         g.fill();
       }
     } else if (state === 'celebrate') {
-      const p = Math.min(3, frameIdx % 4);
+      const p = frameIdx % 4;
       g.strokeStyle = p % 2 === 0 ? PALETTE.visorCyan : PALETTE.ravePink;
-      g.lineWidth = 1.6;
-      const sparks = [
-        [-13, -34, -17, -38],
-        [13, -34, 17, -38],
-        [0, -42, 0, -47]
-      ];
-      sparks.forEach(([x1, y1, x2, y2]) => {
+      g.lineWidth = 1.7;
+      [[-14, -36, -18, -40], [14, -36, 18, -40], [0, -44, 0, -49]].forEach(([x1, y1, x2, y2]) => {
         g.beginPath();
         g.moveTo(x1, y1);
         g.lineTo(x2, y2);
@@ -399,23 +329,25 @@
     g.restore();
   }
 
-  function generatePlayer1Canvas(entry) {
-    // Filas 0..23: 8 dirs * 3 estados direccionales; Filas 24..27: 4 acciones de 4 frames
-    const cols = 6;
-    const rows = 28;
+  function generatePlayer1Canvas(sheetSpec) {
+    const fw = sheetSpec.cw || CELL_W;
+    const fh = sheetSpec.ch || CELL_H;
+    const cols = 4;
+    const rows = 28; // 0..7 idle, 8..15 move, 16..23 dance, 24..27 acciones
     const canvas = document.createElement('canvas');
-    canvas.width = cols * CELL_W;
-    canvas.height = rows * CELL_H;
+    canvas.width = cols * fw;
+    canvas.height = rows * fh;
     const g = canvas.getContext('2d');
     g.imageSmoothingEnabled = false;
 
-    const dirAnimNames = ['idle', 'move', 'dance'];
-    dirAnimNames.forEach((animName) => {
-      const baseSpec = entry.anims[animName];
-      DIRS.forEach((dir, dIdx) => {
-        const row = baseSpec.row + dIdx;
-        for (let f = 0; f < baseSpec.n; f++) {
-          drawStylizedFrame(g, f * CELL_W, row * CELL_H, {
+    ['idle', 'move', 'dance'].forEach((animName) => {
+      const base = sheetSpec.anims[animName];
+      if (!base) return;
+      DIRS.forEach((dir) => {
+        const dirDef = sheetSpec.dirs[dir];
+        const row = base.row + (dirDef ? dirDef.o : 0);
+        for (let f = 0; f < base.n; f++) {
+          drawStylizedFrame(g, f * fw, row * fh, {
             dir: dir,
             state: animName,
             frameIdx: f
@@ -424,11 +356,11 @@
       });
     });
 
-    const onceAnimNames = ['smoke', 'drink', 'fall', 'celebrate'];
-    onceAnimNames.forEach((animName) => {
-      const spec = entry.anims[animName];
+    ['smoke', 'drink', 'fall', 'celebrate'].forEach((animName) => {
+      const spec = sheetSpec.anims[animName];
+      if (!spec) return;
       for (let f = 0; f < spec.n; f++) {
-        drawStylizedFrame(g, f * CELL_W, spec.row * CELL_H, {
+        drawStylizedFrame(g, f * fw, spec.row * fh, {
           dir: 'down',
           state: animName,
           frameIdx: f
@@ -446,13 +378,11 @@
   window.SPRITE_MANIFEST.sheets = window.SPRITE_MANIFEST.sheets || {};
 
   let generatedSheetCanvas = null;
-  if (!window.SPRITE_MANIFEST.sheets.player1) {
-    const p1Entry = buildPlayer1ManifestEntry();
-    generatedSheetCanvas = generatePlayer1Canvas(p1Entry);
-    p1Entry.image = generatedSheetCanvas;
-    p1Entry.canvas = generatedSheetCanvas;
-    p1Entry._procedural = true;
-    window.SPRITE_MANIFEST.sheets.player1 = p1Entry;
+  const p1 = window.SPRITE_MANIFEST.sheets.player1;
+  if (p1 && (p1.procedural || !p1.src)) {
+    generatedSheetCanvas = generatePlayer1Canvas(p1);
+    p1.canvas = generatedSheetCanvas;
+    p1.src = generatedSheetCanvas.toDataURL('image/png');
   }
 
   const M = window.SPRITE_MANIFEST || null;
@@ -463,7 +393,6 @@
   let current = sheets[DEFAULT_CHARACTER] ? DEFAULT_CHARACTER : (Object.keys(sheets)[0] || DEFAULT_CHARACTER);
 
   // Expande las animaciones direccionales: idle -> idle_down, idle_down_right, ...
-  // para que el juego pueda pedirlas por nombre con SPRITES.sheetFrame.
   Object.keys(sheets).forEach((key) => {
     const sh = sheets[key];
     if (sh._expanded) return;
@@ -478,17 +407,12 @@
     sh._expanded = true;
   });
 
-  // Cambia el personaje activo. Devuelve false si esa hoja no está registrada en manifest.js.
   function setCharacter(key) {
     if (!sheets[key]) return false;
     current = key;
     return true;
   }
 
-  // ---------------------------------------------------------------------------
-  // Utilidades
-  // ---------------------------------------------------------------------------
-  // Convierte un desplazamiento de casillas (dx, dy) en nombre de dirección.
   function dirFromDelta(dx, dy) {
     const sx = Math.sign(dx || 0), sy = Math.sign(dy || 0);
     if (!sx && !sy) return null;
@@ -497,11 +421,6 @@
     return (sy > 0 ? 'down' : 'up') + '_' + (sx > 0 ? 'right' : 'left');
   }
 
-  // ---------------------------------------------------------------------------
-  // Resolución
-  // ctx: { now, moving, moveStart, beatCount, dir, dancing, action, actionStart }
-  // Devuelve: { sheet, anim, frameIdx, flip, state, done }
-  // ---------------------------------------------------------------------------
   function resolve(ctx) {
     const dir = DIRS.indexOf(ctx.dir) >= 0 ? ctx.dir : 'down';
 
@@ -513,7 +432,7 @@
     let st = STATES[stateName];
     let key = st.dirs ? st.anim + '_' + dir : st.anim;
     let a = sheet && sheet.anims[key];
-    if (!a) {                        // animación sin arte en el manifest: usa idle en esa dirección
+    if (!a) {
       stateName = 'idle'; st = STATES.idle; key = 'idle_' + dir; a = sheet && sheet.anims[key];
     }
     const n = a ? a.n : 1;
@@ -538,41 +457,8 @@
     return { sheet: current, anim: key, frameIdx: frameIdx, flip: flip, state: stateName, done: done };
   }
 
-  // Helper opcional para dibujar directo desde un canvas 2D si la hoja tiene canvas/image
-  function draw(g, animCtx, x, y, scale) {
-    const res = resolve(animCtx || {});
-    const sh = sheets[res.sheet];
-    const src = sh && (sh.canvas || sh.image);
-    const spec = sh && sh.anims && sh.anims[res.anim];
-    if (!src || !spec) return res;
-
-    const fw = sh.frameW || CELL_W;
-    const fh = sh.frameH || CELL_H;
-    const col = Math.max(0, res.frameIdx) % Math.max(1, spec.n);
-    const row = spec.row;
-    const s = scale || 1;
-
-    g.save();
-    g.imageSmoothingEnabled = false;
-    g.translate(Math.round(x), Math.round(y));
-    if (res.flip) g.scale(-1, 1);
-    g.drawImage(
-      src,
-      col * fw,
-      row * fh,
-      fw,
-      fh,
-      res.flip ? -fw * s : 0,
-      0,
-      fw * s,
-      fh * s
-    );
-    g.restore();
-    return res;
-  }
-
   window.PlayerAnims = {
-    get sheet() { return current; },          // hoja del personaje activo
+    get sheet() { return current; },
     get characters() { return Object.keys(sheets); },
     get sheetCanvas() { return generatedSheetCanvas; },
     setCharacter: setCharacter,
@@ -581,7 +467,6 @@
     states: STATES,
     rules: RULES,
     dirFromDelta: dirFromDelta,
-    resolve: resolve,
-    draw: draw
+    resolve: resolve
   };
 })();

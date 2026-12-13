@@ -3,18 +3,17 @@
 window.SPRITE_MANIFEST = {
  "sheets": {
   // ---------------------------------------------------------------------------
-  // player1 — hoja generada a partir del mockup (celdas 72x68, una animación por fila).
-  // Las animaciones con direcciones (dirs:true) ocupan 8 filas seguidas, en este orden:
+  // player1 — hoja procedural Y2K Tecno Industrial / Rave (celdas 72x68).
+  // Orden de direcciones:
   //   +0 N (up), +1 NE (up_right), +2 E (right), +3 SE (down_right),
   //   +4 S (down), +5 SW (down_left), +6 W (left), +7 NW (up_left)
-  // Las 8 direcciones están dibujadas, por eso no hay "flip" (espejado).
-  // Filas: 0-7 idle (1 frame) | 8-15 walk/move (4) | 16-23 dance (4) |
-  //        24 smoke (4) | 25 drink (4) | 26 fall = choque/colisión (4).
-  // "celebrate" aún no tiene arte propio: reutiliza el baile de frente (fila 20) hasta que lo dibujes.
-  // Tamaño total: 288 x 1836 px  ->  assets/players/player1.png
+  // Filas: 0-7 idle (4) | 8-15 move (4) | 16-23 dance (4) |
+  //        24 smoke (4) | 25 drink (4) | 26 fall (4) | 27 celebrate (4).
+  // Tamaño total: 288 x 1904 px (generado por player_anims.js).
   // ---------------------------------------------------------------------------
   "player1": {
-   "src": "assets/players/player1.png",
+   "src": "",
+   "procedural": true,
    "cw": 72,
    "ch": 68,
    "dirs": {
@@ -28,13 +27,13 @@ window.SPRITE_MANIFEST = {
      "up_left":    {"o":7}
    },
    "anims": {
-     "idle":      {"row":0,  "n":1, "dirs":true},
+     "idle":      {"row":0,  "n":4, "dirs":true},
      "move":      {"row":8,  "n":4, "dirs":true},
      "dance":     {"row":16, "n":4, "dirs":true},
      "smoke":     {"row":24, "n":4},
      "drink":     {"row":25, "n":4},
      "fall":      {"row":26, "n":4},
-     "celebrate": {"row":20, "n":4}
+     "celebrate": {"row":27, "n":4}
    }
   },
   // player2 — mismo formato de hoja que player1 (ver arriba). Ajusta "n" si tu arte tiene otros frames.
