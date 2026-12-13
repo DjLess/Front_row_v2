@@ -26,6 +26,10 @@
    npcScale                → { rows, density }  multiplicadores sobre TODOS los NPC activos
                              rows < 1  → NPC más seguidos (más difícil)
                              density > 1 → más NPC de relleno (más difícil)
+   renderer                → (opcional) escenario propio del nivel: 'outworld' | 'cyclops' | 'gorilla'.
+                             Si no se pone, se usa el almacén industrial de siempre.
+   bossMechanic            → (opcional) 'cyber_gorilla' = el gorila golpea zonas marcadas con telemetría
+                             (solo funciona junto a renderer: 'gorilla').
    isBoss                  → true = nivel de boss (por ahora vacío: sin NPC, sin sala secreta,
                              sin misiones). placeholderText = cartel que se muestra.
 
@@ -438,5 +442,87 @@ const ZONES = [
         npcs: {}, npcScale: { rows: 0.70, density: 1.33 }
       }
     ]
+  },
+
+  /* ============ ZONA 5 — SPECIAL EVENTS (niveles con escenario propio) ===========
+     Cada nivel usa un escenario dibujado aparte (campo "renderer", ver index.html):
+       renderer: 'outworld'  → portal LED, truss, láseres y humo (OUTWORLD)
+       renderer: 'cyclops'   → domo geodésico con el ojo del Cíclope (Subtronics)
+       renderer: 'gorilla'   → arena del Cyber-Gorila: golpes con telemetría (bossMechanic)
+     Los personajes y NPC son los del juego principal (npcs: ...).
+     Para moverlos a otra zona, corta y pega el objeto del nivel en el levels[] de esa zona. */
+  {
+    id: 'special', num: 5, name: 'ZONE 5', genre: 'SPECIAL EVENTS', shortName: 'SPECIAL',
+    bpmRange: [140, 150], color: '#a3ff12',
+    levels: [
+      {
+        id: 'outworld', name: 'OUTWORLD', fullName: '1. Outworld',
+        renderer: 'outworld',
+        bpm: 140, halfTime: false,
+        primary: '#eaf6ff', secondary: '#7cc8ff', accent: '#ff3d2e', bg: '#04070d',
+        floorA: [60, 72, 92], floorB: [36, 44, 60],
+        musicKey: 'z5_l1', musicAlias: ['outworld'],
+        music: {
+          bass: [0,0,33,0, 0,0,33,0, 0,0,33,0, 0,0,36,33],
+          bassWave: 'sawtooth', cut: 320, cutAccent: 140, q: 6, decay: 0.2, gain: 0.2,
+          lead: [57,0,0,0, 0,0,60,0, 0,0,0,0, 58,0,0,0],
+          leadWave: 'sawtooth', leadVol: 0.05, leadDur: 0.12, leadCut: 1800,
+          hats: [0.04,0,0.1,0, 0.04,0,0.1,0, 0.04,0,0.1,0, 0.04,0,0.1,0.05], clap: [4, 12]
+        },
+        difficulty: { scale: 1.1, tolerance: 0.82, perfect: 0.29 },
+        npcs: {
+          subwoofers: true, festivalDancers: { density: 45 }, quietNpcs: { density: 10 }, friendTrains: true,
+          friendRows: true, guards: true, danceCouples: true, moshPits: true, fanDancers: true,
+          cameraNpcs: true, totemHolders: true, poiSpinners: true, spaceSnatchers: true, drinkNpcs: true,
+          backToBackDuos: true, bucketCrews: true, mirrorNpcs: true, singer: true
+        },
+        npcScale: { rows: 1.0, density: 1.0 }
+      },
+      {
+        id: 'cyclops_dome', name: 'CYCLOPS DOME', fullName: '2. Cyclops Dome (Subtronics)',
+        renderer: 'cyclops',
+        bpm: 150, halfTime: true,                       // 75 BPM efectivos (dubstep half-time)
+        primary: '#a3ff12', secondary: '#b5179e', accent: '#00f5d4', bg: '#04010c',
+        floorA: [60, 20, 110], floorB: [28, 10, 56],
+        musicKey: 'z5_l2', musicAlias: ['cyclops'],
+        music: {
+          bass: [36,0,36,39, 36,0,42,41, 36,36,43,0, 39,37,36,48],
+          bassWave: 'sawtooth', cut: 520, cutAccent: 220, q: 9, decay: 0.16, gain: 0.26,
+          lead: [72,0,75,79, 84,0,79,78, 75,0,72,75, 79,84,87,84],
+          leadWave: 'square', leadVol: 0.045, leadDur: 0.1, leadCut: 2800,
+          hats: [0,0,.1,0, 0,0,.1,0, 0,0,.1,0, 0,0,.1,.06], clap: [4, 12]
+        },
+        difficulty: { scale: 1.3, tolerance: 0.70, perfect: 0.24 },
+        // Mismo reparto del prototipo, con los NPC del juego: cañones de sub-bass = subwoofers,
+        // público = festivalDancers, trenes de headbangers = friendTrains, seguridad = guards.
+        npcs: {
+          subwoofers: { everyRows: 8 }, festivalDancers: { density: 45 }, moshPits: { everyRows: 11 },
+          friendTrains: { everyRows: 7 }, guards: { everyRows: 10 }
+        },
+        npcScale: { rows: 1.0, density: 1.0 }
+      },
+      {
+        id: 'cyber_gorilla', name: 'CYBER-GORILLA', fullName: '3. Cyber-Gorilla Bass Arena',
+        renderer: 'gorilla', bossMechanic: 'cyber_gorilla',
+        bpm: 150, halfTime: true,
+        primary: '#a3ff12', secondary: '#b5179e', accent: '#00f5d4', bg: '#04010c',
+        floorA: [60, 20, 110], floorB: [28, 10, 56],
+        musicKey: 'z5_l3', musicAlias: ['gorilla'],
+        music: {
+          bass: [36,0,36,39, 36,0,42,41, 36,36,43,0, 39,37,36,48],
+          bassWave: 'sawtooth', cut: 480, cutAccent: 200, q: 10, decay: 0.16, gain: 0.28,
+          lead: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+          leadWave: 'square', leadVol: 0.04, leadDur: 0.1, leadCut: 2400,
+          hats: [0,0,.1,0, 0,0,.1,0, 0,0,.1,0, 0,0,.1,.06], clap: [4, 12]
+        },
+        difficulty: { scale: 1.4, tolerance: 0.66, perfect: 0.22 },
+        npcs: {
+          subwoofers: { everyRows: 8 }, festivalDancers: { density: 45 }, moshPits: { everyRows: 11 },
+          friendTrains: { everyRows: 7 }, guards: { everyRows: 10 }
+        },
+        npcScale: { rows: 1.0, density: 1.0 }
+      }
+    ]
   }
+
 ];
