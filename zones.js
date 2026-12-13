@@ -26,10 +26,11 @@
    npcScale                → { rows, density }  multiplicadores sobre TODOS los NPC activos
                              rows < 1  → NPC más seguidos (más difícil)
                              density > 1 → más NPC de relleno (más difícil)
-   renderer                → (opcional) escenario propio del nivel: 'outworld' | 'cyclops' | 'gorilla'.
+   renderer                → (opcional) escenario propio del nivel: 'outworld' | 'cyclops' | 'gorilla' | 'afterlife' | 'temple'.
                              Si no se pone, se usa el almacén industrial de siempre.
-   bossMechanic            → (opcional) 'cyber_gorilla' = el gorila golpea zonas marcadas con telemetría
-                             (solo funciona junto a renderer: 'gorilla').
+   bossMechanic            → (informativo) 'cyber_gorilla' / 'afterlife_colossus': el jefe marca una zona y golpea.
+                             La mecánica la activa el renderer ('gorilla' / 'afterlife').
+   cameraMonolith          → true ('afterlife') o 'pyramid' ('temple'): la cámara se acerca al escenario al llegar a la meta.
    isBoss                  → true = nivel de boss (por ahora vacío: sin NPC, sin sala secreta,
                              sin misiones). placeholderText = cartel que se muestra.
 
@@ -449,11 +450,15 @@ const ZONES = [
        renderer: 'outworld'  → portal LED, truss, láseres y humo (OUTWORLD)
        renderer: 'cyclops'   → domo geodésico con el ojo del Cíclope (Subtronics)
        renderer: 'gorilla'   → arena del Cyber-Gorila: golpes con telemetría (bossMechanic)
+       renderer: 'temple'    → Mysteryland: pirámide mística, bosque encantado, banderines y fuegos artificiales
+                               (cameraMonolith: 'pyramid' acerca la cámara a la pirámide en las últimas 24 filas)
+       renderer: 'afterlife' → festival al aire libre con monolito LED gigante; el humanoide de la
+                               pantalla sale caminando, estira el brazo y vuelve a entrar (cameraMonolith)
      Los personajes y NPC son los del juego principal (npcs: ...).
      Para moverlos a otra zona, corta y pega el objeto del nivel en el levels[] de esa zona. */
   {
     id: 'special', num: 5, name: 'ZONE 5', genre: 'SPECIAL EVENTS', shortName: 'SPECIAL',
-    bpmRange: [140, 150], color: '#a3ff12',
+    bpmRange: [126, 150], color: '#a3ff12',
     levels: [
       {
         id: 'outworld', name: 'OUTWORLD', fullName: '1. Outworld',
@@ -519,6 +524,52 @@ const ZONES = [
         npcs: {
           subwoofers: { everyRows: 8 }, festivalDancers: { density: 45 }, moshPits: { everyRows: 11 },
           friendTrains: { everyRows: 7 }, guards: { everyRows: 10 }
+        },
+        npcScale: { rows: 1.0, density: 1.0 }
+      },
+      {
+        id: 'afterlife', name: 'AFTERLIFE', fullName: '4. Afterlife — Realm of Consciousness',
+        renderer: 'afterlife', cameraMonolith: true, bossMechanic: 'afterlife_colossus',
+        bpm: 126, halfTime: false,
+        primary: '#7dd3fc', secondary: '#f43f5e', accent: '#e2e8f0', bg: '#030408',
+        floorA: [26, 32, 48], floorB: [16, 20, 32],
+        musicKey: 'z5_l4', musicAlias: ['afterlife'],
+        music: {
+          bass: [38,0,38,0, 38,0,41,0, 38,0,38,0, 36,0,34,0],
+          bassWave: 'sawtooth', cut: 380, cutAccent: 240, q: 4.5, decay: 0.21, gain: 0.24,
+          lead: [62,65,69,74, 72,69,65,69, 62,65,69,76, 74,72,69,65],
+          leadWave: 'sawtooth', leadVol: 0.085, leadDur: 0.22, leadCut: 2600,
+          hats: [0,0,0.09,0, 0,0,0.09,0, 0,0,0.09,0, 0,0,0.11,0.05], clap: [4, 12]
+        },
+        difficulty: { scale: 1.0, tolerance: 0.78, perfect: 0.26 },
+        npcs: {
+          subwoofers: true, festivalDancers: true, quietNpcs: true, friendTrains: true, friendRows: true,
+          guards: true, danceCouples: true, moshPits: true, fanDancers: true, cameraNpcs: true,
+          totemHolders: true, poiSpinners: true, spaceSnatchers: true, drinkNpcs: true,
+          backToBackDuos: true, bucketCrews: true, mirrorNpcs: true, singer: true
+        },
+        npcScale: { rows: 1.0, density: 1.0 }
+      },
+      {
+        id: 'mysteryland', name: 'MYSTERYLAND', fullName: '5. Mysteryland — Temple of the Mystic Forest',
+        renderer: 'temple', cameraMonolith: 'pyramid',
+        bpm: 128, halfTime: false,
+        primary: '#fbbf24', secondary: '#f43f8e', accent: '#22d3ee', bg: '#05030d',
+        floorA: [28, 16, 54], floorB: [20, 12, 42],
+        musicKey: 'z5_l5', musicAlias: ['mysteryland'],
+        music: {
+          bass: [42,0,42,42, 45,0,42,0, 47,0,45,0, 42,40,38,40],
+          bassWave: 'sawtooth', cut: 560, cutAccent: 280, q: 5, decay: 0.2, gain: 0.24,
+          lead: [66,69,73,78, 76,73,69,73, 66,70,73,78, 76,74,73,69],
+          leadWave: 'triangle', leadVol: 0.08, leadDur: 0.2, leadCut: 2600,
+          hats: [0,0,.06,0, 0,0,.06,0, 0,0,.06,0, 0,0,.11,.04], clap: [4, 12]
+        },
+        difficulty: { scale: 1.0, tolerance: 0.76, perfect: 0.25 },
+        // Reparto del prototipo con los NPC del juego: público = festivalDancers, tótems = totemHolders,
+        // círculos de baile = moshPits (pulso cada 4 beats), trenes de ravers = friendTrains (cada 2 beats).
+        npcs: {
+          festivalDancers: { density: 60 }, totemHolders: { everyRows: 8 },
+          moshPits: { everyRows: 9, beatStep: 4 }, friendTrains: { everyRows: 7, beatStep: 2, length: 3 }
         },
         npcScale: { rows: 1.0, density: 1.0 }
       }
