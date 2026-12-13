@@ -3,7 +3,14 @@
 // compatible con manifest.js (celdas 72x68, 8 direcciones + acciones).
 //
 // Se carga con <script src="player_anims.js"></script> DESPUÉS de manifest.js
-// y ANTES del script principal del juego.
+// y de character_generator.js, y ANTES del script principal del juego.
+//
+// v2 — PERSONAJES POR PRESET (character_generator.js):
+//   Los 4 personajes jugables (player1..player4) son PRESETS FIJOS definidos abajo
+//   en CHARACTER_PRESETS. No se generan al azar: cada partida produce siempre los mismos
+//   personajes. Para editarlos más adelante basta con cambiar su receta (ropa, pelo, colores…)
+//   o llamar a PlayerAnims.rebuild('player2', { wardrobe: { shades: 'goggles_forehead' } }).
+//   Si character_generator.js no está cargado, se usa el generador anterior (solo player1).
 
 (function () {
   'use strict';
@@ -372,14 +379,184 @@
   }
 
   // ---------------------------------------------------------------------------
+  // PRESETS FIJOS DE LOS 4 PERSONAJES (character_generator.js)
+  // Cada receta lo define TODO (cuerpo, paleta, pelo, piel, ropa): nada se sortea.
+  // La 'seed' solo fija detalles menores (ligera variación de proporciones, estampado).
+  // Catálogo de prendas: RaveCharacterSystem.WARDROBE_CATALOG
+  // ---------------------------------------------------------------------------
+  const CHARACTER_PRESETS = {
+    player1: {
+      label: 'PLAYER 1 · TECH HARNESS',
+      seed: 'preset_player1', zone: 'berghain', bodyRig: 'runway_slim',
+      palette: 'berghain_mono', colors: { accent: '#00F5D4', lens: '#00F5D4' },
+      skinColor: '#EBC1A8', hairColor: '#0E0E12', hairStyle: 'curtain_y2k',
+      wardrobe: { tops: 'tech_harness_crop', bottoms: 'vinyl_rave_pants', shoes: 'platform_combat_boots',
+                  hats: 'none', shades: 'cyber_mono_visor', accessories: 'chain_belt_wallet' }
+    },
+    player2: {
+      label: 'PLAYER 2 · PINK MOHAWK',
+      seed: 'preset_player2', zone: 'y2k_rave', bodyRig: 'hegemonic_fem',
+      palette: 'y2k_chrome_pink', colors: { accent: '#FF2A85' },
+      skinColor: '#C98A68', hairColor: '#FF2A85', hairStyle: 'tokyo_spiky',
+      wardrobe: { tops: 'asym_cutout_top', bottoms: 'tech_shorts_leggings', shoes: 'knee_high_buckles',
+                  hats: 'none', shades: 'cyber_mono_visor', accessories: 'led_glow_cuffs' }
+    },
+    player3: {
+      label: 'PLAYER 3 · GREEN TWIN BUNS',
+      seed: 'preset_player3', zone: 'tokyo', bodyRig: 'petite_compact',
+      palette: 'harajuku_acid', colors: {},
+      skinColor: '#A86B4C', hairColor: '#23D5AB', hairStyle: 'cyber_twin_buns',
+      wardrobe: { tops: 'tokyo_oversized_hoodie', bottoms: 'wide_cargo_straps', shoes: 'y2k_chunky_sneakers',
+                  hats: 'none', shades: 'none', accessories: 'choker_padlock' }
+    },
+    player4: {
+      label: 'PLAYER 4 · YELLOW PHONES',
+      seed: 'preset_player4', zone: 'berghain', bodyRig: 'stocky_power',
+      palette: 'berlin_industrial', colors: { accent: '#FEE440', metal: '#FEE440' },
+      skinColor: '#5E3524', hairColor: '#1C1B22', hairStyle: 'buzz_fade',
+      wardrobe: { tops: 'cyber_tactical_vest', bottoms: 'wide_cargo_straps', shoes: 'platform_combat_boots',
+                  hats: 'tech_headband_phones', shades: 'cyber_mono_visor', accessories: 'crossbody_chest_rig' }
+    }
+  };
+
+  // Disposición estándar de la hoja (la misma que player1 en manifest.js)
+  const SHEET_ANIMS = {
+    idle: { row: 0, n: 4, dirs: true }, move: { row: 8, n: 4, dirs: true }, dance: { row: 16, n: 4, dirs: true },
+    smoke: { row: 24, n: 4 }, drink: { row: 25, n: 4 }, fall: { row: 26, n: 4 }, celebrate: { row: 27, n: 4 }
+  };
+  const SHEET_DIRS = {
+    up: { o: 0 }, up_right: { o: 1 }, right: { o: 2 }, down_right: { o: 3 },
+    down: { o: 4 }, down_left: { o: 5 }, left: { o: 6 }, up_left: { o: 7 }
+  };
+  // Nombres de dirección de la hoja -> direcciones del generador
+  const GEN_DIR = { up: 'N', up_right: 'NE', right: 'E', down_right: 'SE', down: 'S', down_left: 'SW', left: 'W', up_left: 'NW' };
+
+  const FIT_SCALE = 0.70;                  // escala del generador para que el personaje quepa en la celda 72x68
+  const BEAT_TIME = (2 * Math.PI) / 7.2;   // un beat del ciclo interno del generador
+  const presetSpecs = {};                  // specs ya resueltas (se crean una vez)
+
+  function deepFreeze(o) {
+    Object.keys(o).forEach((k) => { if (o[k] && typeof o[k] === 'object') deepFreeze(o[k]); });
+    return Object.freeze(o);
+  }
+
+  function getPresetSpec(key) {
+    if (!presetSpecs[key]) {
+      const r = CHARACTER_PRESETS[key];
+      presetSpecs[key] = deepFreeze(window.RaveCharacterSystem.generateCharacterSpec({
+        seed: r.seed, zone: r.zone, bodyRig: r.bodyRig, palette: r.palette, colors: r.colors,
+        skinColor: r.skinColor, hairColor: r.hairColor, hairStyle: r.hairStyle, wardrobe: r.wardrobe
+      }));
+    }
+    return presetSpecs[key];
+  }
+
+  // Dibuja un frame de la hoja con character_generator (feet-anchored en la celda).
+  function drawGeneratedFrame(g, ox, oy, spec, opts) {
+    const RCS = window.RaveCharacterSystem;
+    const state = opts.state, f = opts.frameIdx || 0;
+    const cx = ox + CELL_W / 2, baseY = oy + CELL_H - 7;
+    const phase = (f % 4) / 4;
+    const rig = spec.rig;
+    const body = { scale: FIT_SCALE, facing: GEN_DIR[opts.dir] || 'S', time: phase * BEAT_TIME, walkPhase: phase * Math.PI * 2,
+                   danceEnergy: 0.35, isMoving: false };
+    let px = cx, py = baseY, rot = 0;
+    const headY = -(26 * rig.legLen + 24 * rig.torsoLen + 6) * FIT_SCALE * rig.heightScale;
+
+    g.save();
+    g.beginPath(); g.rect(ox, oy, CELL_W, CELL_H); g.clip();   // nunca invadir celdas vecinas
+
+    if (state === 'move') { body.isMoving = true; }
+    else if (state === 'dance') { body.danceEnergy = 1.0; }
+    else if (state === 'celebrate') { body.danceEnergy = 1.0; py -= (f % 2 === 1 ? 4.2 : 1); }
+    else if (state === 'fall') {
+      rot = [0.14, 0.5, 1.0, 1.42][f % 4];
+      px = cx - 8 * (f % 4);            // el pivote se desplaza para que el cuerpo caído quede dentro de la celda
+      py = baseY - [0, 2, 6, 10][f % 4];   // sube el pivote: el cuerpo tumbado no debe salirse por abajo
+    }
+    if (rot) { g.translate(px, py); g.rotate(rot); body.x = 0; body.y = 0; }
+    else { body.x = px; body.y = py; }
+
+    RCS.drawStyledHuman25D(g, spec, body);
+    if (rot) g.rotate(-rot), g.translate(-px, -py);
+
+    // --- efectos de acción (sobre el personaje) ---
+    const pal = spec.palette;
+    if (state === 'smoke') {
+      g.fillStyle = PALETTE.smoke;
+      for (let i = 0; i <= f % 4; i++) {
+        g.beginPath(); g.arc(cx + 7 + i * 2.6, baseY + headY - i * 4.6, 2.3 + i * 0.9, 0, Math.PI * 2); g.fill();
+      }
+    } else if (state === 'drink') {
+      const p = f % 4, up = p >= 1 && p <= 2;
+      const cy2 = baseY + headY * (up ? 0.62 : 0.42);
+      g.fillStyle = PALETTE.drinkGlow; g.strokeStyle = PALETTE.chromeBright; g.lineWidth = 1;
+      g.fillRect(cx + 9, cy2, 4.4, 5.8); g.strokeRect(cx + 9, cy2, 4.4, 5.8);
+      if (p >= 2) { g.beginPath(); g.arc(cx + 11.2, cy2 - 2, 1.7, 0, Math.PI * 2); g.fill(); }
+    } else if (state === 'celebrate') {
+      g.strokeStyle = f % 2 === 0 ? (pal.accent || PALETTE.visorCyan) : PALETTE.ravePink;
+      g.lineWidth = 1.7;
+      [[-14, -2, -18, -6], [14, -2, 18, -6], [0, -9, 0, -14]].forEach(([x1, y1, x2, y2]) => {
+        g.beginPath(); g.moveTo(cx + x1, baseY + headY + y1); g.lineTo(cx + x2, baseY + headY + y2); g.stroke();
+      });
+    }
+    g.restore();
+  }
+
+  function generatePresetCanvas(key, sheetSpec) {
+    const spec = getPresetSpec(key);
+    const fw = sheetSpec.cw || CELL_W, fh = sheetSpec.ch || CELL_H;
+    const canvas = document.createElement('canvas');
+    canvas.width = 4 * fw; canvas.height = 28 * fh;
+    const g = canvas.getContext('2d');
+    ['idle', 'move', 'dance'].forEach((animName) => {
+      const base = sheetSpec.anims[animName];
+      DIRS.forEach((dir) => {
+        const row = base.row + sheetSpec.dirs[dir].o;
+        for (let f = 0; f < base.n; f++) drawGeneratedFrame(g, f * fw, row * fh, spec, { dir: dir, state: animName, frameIdx: f });
+      });
+    });
+    ['smoke', 'drink', 'fall', 'celebrate'].forEach((animName) => {
+      const a = sheetSpec.anims[animName];
+      for (let f = 0; f < a.n; f++) drawGeneratedFrame(g, f * fw, a.row * fh, spec, { dir: 'down', state: animName, frameIdx: f });
+    });
+    return canvas;
+  }
+
+  // ---------------------------------------------------------------------------
   // Preparación de la hoja
   // ---------------------------------------------------------------------------
   window.SPRITE_MANIFEST = window.SPRITE_MANIFEST || { sheets: {} };
   window.SPRITE_MANIFEST.sheets = window.SPRITE_MANIFEST.sheets || {};
 
   let generatedSheetCanvas = null;
+  const generatedSheets = {};   // { player1: canvas, ... } hojas creadas con character_generator
+
+  // Crea (o recrea) la hoja de un preset y la registra en el manifest.
+  function buildPresetSheet(key) {
+    const sh = window.SPRITE_MANIFEST.sheets[key] || (window.SPRITE_MANIFEST.sheets[key] = { cw: CELL_W, ch: CELL_H });
+    // Todos los personajes comparten la disposición estándar de player1 (la hoja la dibuja el generador).
+    sh.cw = CELL_W; sh.ch = CELL_H;
+    if (sh.generator !== 'character_generator') {   // solo la primera vez (en rebuild la hoja ya está expandida)
+      sh.dirs = SHEET_DIRS; sh.anims = JSON.parse(JSON.stringify(SHEET_ANIMS)); sh._expanded = false;
+    }
+    if (sh.srcLegacy === undefined) sh.srcLegacy = sh.src || '';
+    const canvas = generatePresetCanvas(key, sh);
+    sh.canvas = canvas; sh.procedural = true; sh.generator = 'character_generator';
+    sh.src = canvas.toDataURL('image/png');
+    generatedSheets[key] = canvas;
+    return canvas;
+  }
+
+  const usePresets = !!window.RaveCharacterSystem;
+  if (usePresets) {
+    Object.keys(CHARACTER_PRESETS).forEach((key) => {
+      try { buildPresetSheet(key); } catch (e) { console.warn('[PlayerAnims] preset ' + key + ' falló:', e); }
+    });
+    generatedSheetCanvas = generatedSheets.player1 || null;
+  }
   const p1 = window.SPRITE_MANIFEST.sheets.player1;
-  if (p1 && (p1.procedural || !p1.src)) {
+  if (!generatedSheetCanvas && p1 && (p1.procedural || !p1.src)) {   // respaldo: generador anterior
     generatedSheetCanvas = generatePlayer1Canvas(p1);
     p1.canvas = generatedSheetCanvas;
     p1.src = generatedSheetCanvas.toDataURL('image/png');
@@ -461,6 +638,21 @@
     get sheet() { return current; },
     get characters() { return Object.keys(sheets); },
     get sheetCanvas() { return generatedSheetCanvas; },
+    get sheetCanvases() { return generatedSheets; },
+    presets: CHARACTER_PRESETS,                                   // recetas editables de los 4 personajes
+    getSpec: function (key) { return usePresets && CHARACTER_PRESETS[key] ? getPresetSpec(key) : null; },
+    // Edita un preset y regenera su hoja: rebuild('player2', { wardrobe: { shades: 'goggles_forehead' } })
+    rebuild: function (key, patch) {
+      if (!usePresets || !CHARACTER_PRESETS[key]) return false;
+      const r = CHARACTER_PRESETS[key];
+      Object.keys(patch || {}).forEach((k) => {
+        if (k === 'wardrobe' || k === 'colors') r[k] = Object.assign({}, r[k], patch[k]); else r[k] = patch[k];
+      });
+      delete presetSpecs[key];
+      buildPresetSheet(key);
+      if (sheets[key]) sheets[key] = window.SPRITE_MANIFEST.sheets[key];
+      return true;
+    },
     setCharacter: setCharacter,
     moveWindowMs: MOVE_WINDOW_MS,
     dirs: DIRS,

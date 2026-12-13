@@ -1663,6 +1663,7 @@ Reach the <strong>Front Row (50m)</strong> on the beat while managing <strong>Hy
 </div>
 <script src="manifest.js"></script>
 <script src="zones.js"></script>
+<script src="character_generator.js"></script>
 <script src="player_anims.js"></script>
 <script>
 (() => {
@@ -6097,6 +6098,89 @@ if (e.state !== 'ok') return null;
 return { img: e.img, sx: (frameIdx % a.n) * sh.cw, sy: a.row * sh.ch, sw: sh.cw, sh: sh.ch };
 }
 return { drawNpc, sheetFrame };
+})();
+
+/* =========================================================================
+   NPC_STYLER — integra character_generator.js (RaveCharacterSystem)
+   Dibuja a los NPC humanos con el generador procedural (ropa/estilo según zona
+   y arquetipo del manifest). NO modifica SPRITES.drawNpc: lo envuelve, y si el
+   styler no aplica (tipo excluido, módulo ausente, error) se usa el sprite/fallback de siempre.
+   Apagar:  NPC_STYLER.enabled = false   |   o abrir el juego con  ?styledNpc=0
+   ========================================================================= */
+const NPC_STYLER = (() => {
+const RCS = window.RaveCharacterSystem || null;
+// Zona del juego (índice en ZONES) -> perfil de estilo del generador: 'berghain' | 'tokyo' | 'y2k_rave'
+const ZONE_STYLE = ['berghain', 'tokyo', 'berghain', 'y2k_rave'];   // house, trance, hard techno, psytrance
+const DEFAULT_STYLE = 'berghain';
+// Tipos que conservan su sprite original (llevan props o son peligros que deben leerse igual)
+const KEEP_ORIGINAL = new Set(['cameraNpcs', 'totemHolders', 'poiSpinners']);
+// Energía de baile (0..1) y si caminan, por tipo; 'archetype' fuerza un arquetipo del generador
+const PROFILE = {
+festivalDancers: { energy: 0.9 }, quietNpcs: { energy: 0.12 }, friendTrains: { energy: 0.4, moving: true },
+guards: { energy: 0.1, archetype: 'guard' }, danceCouples: { energy: 0.8 }, moshPits: { energy: 1.0 },
+syncSquads: { energy: 0.85 }, fanDancers: { energy: 0.8 }, spaceSnatchers: { energy: 0.5, moving: true },
+drinkNpcs: { energy: 0.3 }, backToBackDuos: { energy: 0.7 }, bucketCrews: { energy: 0.7 }, mirrorNpcs: { energy: 0.8 }
+};
+const DEFAULT_PROFILE = { energy: 0.5 };
+const FOOT_OFFSET = 0.38;      // pies respecto al centro de la casilla (mismo anclaje que drawFallbackHuman)
+const SCALE_K = 1.22 / 76;     // altura de la figura relativa al tamaño de casilla
+const specCache = new Map();
+let errors = 0;
+const api = { enabled: !!RCS && !/[?&]styledNpc=0/.test(location.search), zoneStyles: ZONE_STYLE, keepOriginal: KEEP_ORIGINAL, profiles: PROFILE };
+
+function manifestModel(type, variant) {
+const M = window.SPRITE_MANIFEST, t = M && M.npcs && M.npcs.types && M.npcs.types[type];
+if (!t) return null;
+return (t.models && t.models[((variant % 3) + 3) % 3]) || {};
+}
+function getSpec(type, variant, zoneKey, model, seedKey) {
+const key = type + '|' + variant + '|' + zoneKey + '|' + seedKey;
+let spec = specCache.get(key);
+if (!spec) {
+if (specCache.size > 800) specCache.clear();
+const prof = PROFILE[type] || DEFAULT_PROFILE;
+const opts = { seed: key, zone: zoneKey, archetype: prof.archetype || (model && model.archetype) || undefined };
+if (model && model.palette && model.palette.accent) opts.colors = { accent: model.palette.accent };  // conserva el color de identidad del tipo
+spec = RCS.generateCharacterSpec(opts);
+specCache.set(key, spec);
+}
+return spec;
+}
+api.draw = function (type, cx, cy, size, variant, dir) {
+if (!api.enabled || KEEP_ORIGINAL.has(type)) return false;
+const model = manifestModel(type, variant);
+if (!model) return false;               // tipo desconocido para el manifest: que siga el comportamiento original
+try {
+const prof = PROFILE[type] || DEFAULT_PROFILE;
+const zoneKey = ZONE_STYLE[currentZoneIdx] || DEFAULT_STYLE;
+// semilla estable por NPC: _seed lo fija el bucle de nivel; en el hub (posiciones fijas) se usa la posición
+let seedKey = String(_seed | 0);
+if (gameMode !== 'level') seedKey += '@' + Math.round(cx / (size * 0.5)) + ',' + Math.round(cy / (size * 0.5));
+const spec = getSpec(type, variant, zoneKey, model, seedKey);
+// reloj sincronizado al beat en nivel (1 beat = 2π/7.2 s del ciclo interno del generador)
+let t;
+if (gameMode === 'level' && beatIntervalMs > 0) {
+const ph = ((((performance.now() - lastBeatTime) % beatIntervalMs) + beatIntervalMs) % beatIntervalMs) / beatIntervalMs;
+t = (beatCount + ph) * (2 * Math.PI / 7.2);
+} else t = performance.now() / 1000;
+RCS.drawStyledHuman25D(ctx, spec, {
+x: cx, y: cy + size * FOOT_OFFSET, scale: size * SCALE_K,
+facing: dir, time: t, walkPhase: t * 4.2,
+danceEnergy: prof.energy, isMoving: !!prof.moving
+});
+return true;
+} catch (e) {
+if (++errors >= 5) { api.enabled = false; console.warn('[NPC_STYLER] desactivado tras errores:', e); }
+return false;
+}
+};
+return api;
+})();
+(function () {
+const origDrawNpc = SPRITES.drawNpc;
+SPRITES.drawNpc = function (type, cx, cy, size, variant, dir) {
+return NPC_STYLER.draw(type, cx, cy, size, variant, dir) || origDrawNpc(type, cx, cy, size, variant, dir);
+};
 })();
 function npcVariant(a, b) {
 return Math.abs(((a | 0) * 31 + (b | 0) * 17)) % 3;
