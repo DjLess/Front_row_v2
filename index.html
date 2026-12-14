@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>RAVE OF THE CIRCLE — Roguelike Club Tour</title>
 <style>
 :root {
@@ -1598,6 +1601,17 @@ Swipe in <strong>8 directions</strong> (vertical, horizontal, or diagonal) or <s
 </div>
 <div id="beatBarContainer" data-hud-id="beat-bar">
 <canvas id="beatBarCanvas"></canvas>
+</div>
+<div id="exitConfirmModal" class="modal-backdrop hidden" style="z-index: 60;" role="dialog" aria-modal="true">
+<div class="modal-card">
+<div class="tut-badge">Main Menu</div>
+<div class="tut-title">EXIT GAME?</div>
+<p class="tut-desc">Do you want to leave Rave of the Circle?</p>
+<button type="button" class="tut-btn" id="exitStayBtn">STAY</button>
+<div class="secondary-menu-row" style="grid-template-columns: 1fr;">
+<button type="button" class="npc-config-trigger" id="exitConfirmBtn">EXIT</button>
+</div>
+</div>
 </div>
 <div id="overlay">
 <div class="menu-card">
@@ -8200,6 +8214,80 @@ aimState.active = false;
 setCigarettePromptActive(false);
 audio.stop(); renderStartMenuUI(); overlay.classList.remove('hidden');
 });
+/* =========================================================================
+   NAV_BACK — pantalla completa + botón "atrás"
+   · Pantalla completa: se activa con el primer toque del jugador (los navegadores no la
+     permiten sin un gesto). En iPhone/Safari no existe la API: allí funciona al añadir el
+     juego a la pantalla de inicio (metas apple-mobile-web-app-capable).
+   · "Atrás" (botón del celular/navegador): retrocede UNA pantalla por pulsación:
+       submenú NPC / tutorial / pop-up salida -> se cierran · resumen de run -> Hub · pausa -> reanuda
+       sala secreta -> pista · nivel -> PAUSA (no abandona el run) · Hub -> Menú principal · Menú principal -> pop-up "EXIT GAME?"
+   ========================================================================= */
+const exitConfirmModal = document.getElementById('exitConfirmModal');
+const exitStayBtn = document.getElementById('exitStayBtn');
+const exitConfirmBtn = document.getElementById('exitConfirmBtn');
+(function setupFullscreenAndBack() {
+const de = document.documentElement;
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const isHidden = (el) => !el || el.classList.contains('hidden');
+function enterFs() {
+if (fsEl()) return;
+const req = de.requestFullscreen || de.webkitRequestFullscreen;
+if (!req) return;
+try { const pr = req.call(de, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
+}
+function exitFs() {
+const ex = document.exitFullscreen || document.webkitExitFullscreen;
+if (fsEl() && ex) { try { const pr = ex.call(document); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+}
+const GAME_STATE = { rg: 'game' };
+function ensureGameState() {
+try { if (!history.state || history.state.rg !== 'game') history.pushState(GAME_STATE, ''); } catch (e) {}
+}
+try { history.replaceState({ rg: 'base' }, ''); } catch (e) {}
+// Primer gesto del jugador: pantalla completa + entrada de historial propia (Chrome ignora las creadas sin toque)
+const GESTURES = ['pointerup', 'touchend', 'click'];
+function onGesture() {
+ensureGameState();
+enterFs();
+if (fsEl()) GESTURES.forEach((g) => window.removeEventListener(g, onGesture, true));
+}
+GESTURES.forEach((g) => window.addEventListener(g, onGesture, true));
+// En pantallas táctiles, si el sistema saca la pantalla completa (p. ej. con su propio "atrás"), el siguiente toque la recupera
+const touchDevice = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+function onFsChange() {
+if (!fsEl() && touchDevice) GESTURES.forEach((g) => window.addEventListener(g, onGesture, true));
+}
+document.addEventListener('fullscreenchange', onFsChange);
+document.addEventListener('webkitfullscreenchange', onFsChange);
+
+function handleBack() {
+if (!isHidden(exitConfirmModal)) { exitConfirmModal.classList.add('hidden'); return; }   // cancelar salida
+if (!isHidden(npcSubmenu)) { npcSubmenu.classList.add('hidden'); return; }
+if (!isHidden(swipeTutorialPopup)) { dismissSwipeTutorial(); return; }
+if (!isHidden(runSummaryModal)) { summaryToHubBtn.click(); return; }
+if (!isHidden(pauseModal)) { togglePause(false); return; }
+if (!isHidden(overlay)) { exitConfirmModal.classList.remove('hidden'); return; }         // menú principal -> confirmar salida
+if (roomState) { srLeave(); return; }                                                    // sala secreta -> pista
+if (gameMode === 'level') { togglePause(true); return; }                                // nivel -> pausa (desde ahí: Resume / Go to Hub / Main Menu)
+hudMenuTrigger.click();                                                                  // Hub -> menú principal
+}
+const onPop = () => { handleBack(); ensureGameState(); };
+window.addEventListener('popstate', onPop);
+
+function quitGame() {
+window.removeEventListener('popstate', onPop);
+try { audio.stop(); } catch (e) {}
+isPlaying = false;
+exitConfirmModal.classList.add('hidden');
+exitFs();
+try { window.close(); } catch (e) {}
+setTimeout(() => { location.replace('about:blank'); }, 250);   // si el navegador no deja cerrar la pestaña
+}
+exitStayBtn.addEventListener('click', () => exitConfirmModal.classList.add('hidden'));
+exitConfirmBtn.addEventListener('click', quitGame);
+window.NAV_BACK = { handleBack, enterFs, exitFs, quitGame };
+})();
 function renderBeatBar(now) {
 const dpr = window.devicePixelRatio || 1;
 const w = beatCanvas.width / dpr, h = beatCanvas.height / dpr;
