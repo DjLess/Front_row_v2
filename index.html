@@ -2455,7 +2455,7 @@ sync();
 function lerp25(a, b, t) { return a + (b - a) * t; }
 function getActiveCamParams() {
 const t = aerialBlend;
-if (stage && stage.cameraMonolith) return getMonolithCamParams();
+if (stage && stage.cameraMonolith) return STAGE_API.getMonolithCamParams();
 return { horizonYRatio: lerp25(CAM_STD.horizonYRatio, CAM_AERIAL.horizonYRatio, t), groundYRatio: lerp25(CAM_STD.groundYRatio, CAM_AERIAL.groundYRatio, t),
 nearHalfWidthRatio: lerp25(CAM_STD.nearHalfWidthRatio, CAM_AERIAL.nearHalfWidthRatio, t), farHalfWidthRatio: lerp25(CAM_STD.farHalfWidthRatio, CAM_AERIAL.farHalfWidthRatio, t),
 visibleDepthRows: lerp25(CAM_STD.visibleDepthRows, CAM_AERIAL.visibleDepthRows, t), playerOffsetFromCam: lerp25(CAM_STD.playerOffsetFromCam, CAM_AERIAL.playerOffsetFromCam, t) };
@@ -2697,10 +2697,13 @@ palette: Object.assign({ accent: color }, pal), pose: (beatCount + sd) % 4 });
     ctx.restore();
   }
 
-/* ===== Selector de escenario por nivel =====
-   TODO lo referente a mapas (datos + escenarios + registro) vive en zones.js. Este archivo solo los invoca:
-   stage.renderer → STAGE_RENDERERS[...] (si no existe o no se define, usa 'warehouse'). No hace falta editar esto para agregar mapas. */
-function stageFX(r) { const e = (typeof STAGE_RENDERERS !== 'undefined') && STAGE_RENDERERS[r]; return e ? (e.fx || (e.fx = e.create())) : null; }
+/* ===== Escenarios de los mapas =====
+   TODO lo referente a mapas (datos + escenarios) vive en zones.js. STAGES_BUILDER (zones.js) se evalúa aquí,
+   dentro del ámbito del motor, para que los escenarios vean ctx, COLS, projectPoint, etc.
+   No hace falta editar esto para agregar mapas. */
+const STAGE_API = eval('(' + STAGES_BUILDER.toString() + ')')();
+const STAGE_RENDERERS = STAGE_API.STAGE_RENDERERS;
+function stageFX(r) { const e = STAGE_RENDERERS[r]; return e ? (e.fx || (e.fx = e.create())) : null; }
 function drawStageBackground(now) { const f = stageFX(stage && stage.renderer) || stageFX('warehouse'); if (f && f.drawBackground) f.drawBackground(now); }
 function drawStageFront(now) { const f = stageFX(stage && stage.renderer); if (f && f.drawFront) f.drawFront(now); }
 function stageReset() { Object.values(STAGE_RENDERERS).forEach(e => { if (e.fx && e.fx.reset) e.fx.reset(); }); const f = stageFX(stage && stage.renderer); if (f && f.reset) f.reset(); }
@@ -6429,7 +6432,7 @@ ctx.restore();
 renderBeatBar(now);
 requestAnimationFrame(render);
 }
-(function(){ const b = document.getElementById('strobeToggleBtn'); const sync = () => { b.textContent = '⚡ Strobe: ' + (OUTWORLD.strobe ? 'ON' : 'OFF'); }; b.addEventListener('click', () => { OUTWORLD.strobe = !OUTWORLD.strobe; try { localStorage.setItem('outworld_strobe', OUTWORLD.strobe ? '1' : '0'); } catch (e) {} sync(); }); sync(); })();
+(function(){ const b = document.getElementById('strobeToggleBtn'); const sync = () => { b.textContent = '⚡ Strobe: ' + (STAGE_API.OUTWORLD.strobe ? 'ON' : 'OFF'); }; b.addEventListener('click', () => { STAGE_API.OUTWORLD.strobe = !STAGE_API.OUTWORLD.strobe; try { localStorage.setItem('outworld_strobe', STAGE_API.OUTWORLD.strobe ? '1' : '0'); } catch (e) {} sync(); }); sync(); })();
 renderStartMenuUI();
 renderSlotsAndHearts();
 requestAnimationFrame(render);

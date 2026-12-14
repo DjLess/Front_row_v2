@@ -85,15 +85,6 @@ const Z1_NPCS_L4 = Object.assign({}, Z1_NPCS_L3, {   // Nivel 4: + los más agre
   moshPits: true
 });
 
-/* ---------------------------------------------------------------------
-   REGISTRO DE ESCENARIOS (para agregar mapas SIN tocar index.html)
-   registerStage('nombre', () => ({ drawBackground(now), drawFront(now), onBeat(), reset() }))
-   y en el nivel:  renderer: 'nombre'.
-   La función se ejecuta la primera vez que se usa el nivel (ya existen ctx, projectPoint, COLS, etc.).
-   --------------------------------------------------------------------- */
-const STAGE_RENDERERS = {};
-function registerStage(name, create) { STAGE_RENDERERS[name] = { create, fx: null }; }
-
 const ZONES = [
 
   /* ===================== ZONA 1 — HOUSE (118–126 BPM) ===================== */
@@ -609,11 +600,20 @@ const ZONES = [
 
 ];
 
+
+function STAGES_BUILDER() {
 /* =====================================================================
    ESCENARIOS (todo lo visual de los mapas vive aquí, nada en index.html)
    Registro: nombre del renderer → { drawBackground(now), drawFront?(now), onBeat?(), reset?() }
    Un nivel elige su escenario con  renderer: 'nombre'  (sin renderer = 'warehouse').
+
+   IMPORTANTE: STAGES_BUILDER se ejecuta DENTRO del motor (index.html la evalúa en su propio ámbito),
+   por eso aquí se pueden usar directamente ctx, viewW, viewH, COLS, GOAL_ROW, projectPoint, cameraRow,
+   pulseScale, player, stats, audio, etc. Para agregar un escenario nuevo: escribe un registerStage('nombre', ...)
+   dentro de esta función (antes del return) y pon renderer: 'nombre' en el nivel.
    ===================================================================== */
+const STAGE_RENDERERS = {};
+function registerStage(name, create) { STAGE_RENDERERS[name] = { create, fx: null }; }
 /* LAZY: los escenarios con estado se crean la primera vez que se usan (cuando ya existen ctx, COLS, GOAL_ROW, etc.) */
 function lazyModule(create) { let inst = null; return new Proxy({}, { get(_, k) { return (inst || (inst = create()))[k]; } }); }
 
@@ -4044,3 +4044,6 @@ registerStage('holo', function () {
   reset();
   return { reset, onBeat, drawBackground, drawFront };
 });
+
+return { STAGE_RENDERERS, getMonolithCamParams, OUTWORLD };
+}
