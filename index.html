@@ -1680,6 +1680,7 @@ Reach the <strong>Front Row (50m)</strong> on the beat while managing <strong>Hy
 <script src="character_generator.js"></script>
 <script src="player_anims.js"></script>
 <script src="accessories.js"></script>
+<script src="consumables.js"></script>
 <script>
 (() => {
 const canvas = document.getElementById('gameCanvas');
@@ -1807,153 +1808,30 @@ g.beginPath(); g.moveTo(8, 13); g.lineTo(8, 34); g.stroke();
 g.restore();
 }
 const MAX_INVENTORY_ITEMS = 3;
-const CONSUMABLE_CATALOG = {
-water: {
-id: 'water',
-shortTag: 'HYDRATE',
-name: 'Water',
-emoji: '',
-price: 15,
-color: '#22d3ee',
-durationSec: 0,
-intoxDelta: -22,
-waterDelta: 38,
-family: 'clean',
-extremeMixWith: [],
-moderateMixWith: [],
-desc: '+38 Hydration and -22 Intoxication.',
-useMsg: 'WATER BOTTLE! +38 HYDRATION / -22 INTOX.'
-},
-alcohol: {
-id: 'alcohol',
-shortTag: 'SHIELD',
-name: 'Alcohol',
-emoji: '🍺',
-price: 20,
-color: '#facc15',
-durationSec: 18,
-intoxDelta: 24,
-waterDelta: -10,
-family: 'depressant',
-extremeMixWith: ['opioids', 'ketamine'],
-moderateMixWith: ['marijuana', 'stimulants'],
-desc: 'Easier dancing and immune to bumps, but clumsy controls (18s).',
-useMsg: '🍺 ALCOHOL! EASIER DANCE + INVULN. / CLUMSY CONTROLS (18s)'
-},
-cigarettes: {
-id: 'cigarettes',
-shortTag: 'JUMP x2',
-name: 'Cigarettes',
-emoji: '🚬',
-price: 20,
-color: '#fb923c',
-durationSec: 18,
-intoxDelta: 10,
-waterDelta: -12,
-family: 'light',
-extremeMixWith: [],
-moderateMixWith: [],
-desc: 'Double jump (moves 2 tiles) with slight water drain (18s).',
-useMsg: '🚬 CIGARETTES! DOUBLE JUMP x2 / -WATER (18s)'
-},
-stimulants: {
-id: 'stimulants',
-shortTag: 'SPEED',
-name: 'Stimulants',
-emoji: '⚡',
-price: 30,
-color: '#38bdf8',
-durationSec: 18,
-intoxDelta: 20,
-waterDelta: -18,
-family: 'stimulant',
-extremeMixWith: ['opioids', 'ketamine'],
-moderateMixWith: ['alcohol', 'ecstasy'],
-desc: 'Faster progress and movement (double step), drains more water (18s).',
-useMsg: '⚡ STIMULANTS! FAST PROGRESS / DRAINS WATER (18s)'
-},
-psychedelics: {
-id: 'psychedelics',
-shortTag: 'VISION',
-name: 'Psychedelics',
-emoji: '🍄',
-price: 30,
-color: '#c084fc',
-durationSec: 22,
-intoxDelta: 16,
-waterDelta: -6,
-family: 'psychedelic',
-extremeMixWith: [],
-moderateMixWith: ['marijuana', 'ketamine'],
-desc: 'Reveals floor secrets & danger zones with subtle psychedelic tint (22s).',
-useMsg: '🍄 PSYCHEDELICS! SECRETS + SUBTLE TINT (22s)'
-},
-ecstasy: {
-id: 'ecstasy',
-shortTag: 'BONUS',
-name: 'Ecstasy',
-emoji: '🍬',
-price: 30,
-color: '#f472b6',
-durationSec: 20,
-intoxDelta: 20,
-waterDelta: -18,
-family: 'empathogen',
-extremeMixWith: [],
-moderateMixWith: ['stimulants', 'alcohol'],
-desc: 'More points/vinyls on beat, uses more hydration (20s).',
-useMsg: '🍬 ECSTASY! +POINTS & VINYLS / USES WATER (20s)'
-},
-opioids: {
-id: 'opioids',
-shortTag: 'SLOWMO',
-name: 'Opioids',
-emoji: '💊',
-price: 35,
-color: '#a855f7',
-durationSec: 18,
-intoxDelta: 28,
-waterDelta: -8,
-family: 'depressant',
-extremeMixWith: ['alcohol', 'stimulants'],
-moderateMixWith: ['marijuana', 'ketamine'],
-desc: 'Slows down the environment and movement (18s).',
-useMsg: '💊 OPIOIDS! SLOWER RHYTHM & MOVEMENT (18s)'
-},
-ketamine: {
-id: 'ketamine',
-shortTag: 'FLOAT',
-name: 'Kreatine',
-emoji: '❄️',
-price: 35,
-color: '#67e8f9',
-durationSec: 18,
-intoxDelta: 24,
-waterDelta: -4,
-family: 'dissociative',
-extremeMixWith: ['alcohol', 'stimulants'],
-moderateMixWith: ['psychedelics', 'opioids'],
-desc: 'Slower and dissociative movement (18s).',
-useMsg: '❄️ KREATINE! SLOW & DISSOCIATIVE MOVEMENT (18s)'
-},
-marijuana: {
-id: 'marijuana',
-shortTag: 'CHILL',
-name: 'Zaza',
-emoji: '🌿',
-price: 25,
-color: '#4ade80',
-durationSec: 20,
-intoxDelta: 12,
-waterDelta: -16,
-family: 'cannabinoid',
-extremeMixWith: [],
-moderateMixWith: ['alcohol', 'psychedelics', 'opioids'],
-desc: 'Easier and smoother dancing, but dehydrates faster (20s).',
-useMsg: '🌿 ZAZA! EASIER DANCE / DEHYDRATES (20s)'
+// Los consumibles, sus efectos y los símbolos de estado se definen en consumables.js
+const CONSUMABLE_CATALOG = window.CONSUMABLE_DEFS || (console.error('consumables.js no se cargó: faltan los consumibles'),
+{ water: { id: 'water', shortTag: 'HYDRATE', name: 'Water', emoji: '', price: 15, color: '#22d3ee', durationSec: 0, intoxDelta: -22, waterDelta: 38, family: 'clean', extremeMixWith: [], moderateMixWith: [], desc: '+38 Hydration and -22 Intoxication.', useMsg: 'WATER BOTTLE! +38 HYDRATION / -22 INTOX.', findable: 'always', effects: {} } });
+const FINDABLE_POOL = Object.keys(CONSUMABLE_CATALOG);
+function isConsumableFindable(id) {
+const d = CONSUMABLE_CATALOG[id];
+return !!d && (d.findable === 'always' || !!hubState.unlockedCon[id]);
 }
-};
-const FINDABLE_POOL = ['stimulants', 'psychedelics', 'ecstasy', 'alcohol', 'opioids', 'ketamine', 'marijuana', 'cigarettes', 'water'];
+// Suma de un efecto numérico entre todos los consumibles activos (0 si ninguno lo tiene).
+function conFx(key) {
+const C = window.ConsumableSystem;
+if (!C) return 0;
+pruneExpiredEffects();
+let t = 0;
+for (const ef of player.activeEffects) t += C.fx(ef.id, key);
+return t;
+}
+// Primer consumible activo que aporta ese efecto (o null).
+function conEffectWith(key) {
+const C = window.ConsumableSystem;
+if (!C) return null;
+pruneExpiredEffects();
+return player.activeEffects.find(ef => C.fx(ef.id, key) !== 0) || null;
+}
 const ACCESSORIES = window.ACCESSORY_DEFS || [
 { id: 'shades_1', name: 'Shades', emoji: '🕶️', price: 20, shield: 2, color: '#38bdf8', desc: 'Passive shield: absorbs 2 hits.' },
 { id: 'shades_2', name: 'Golden Shades', emoji: '🕶️', price: 45, shield: 3, color: '#facc15', desc: 'Passive shield: absorbs 3 hits.' },
@@ -2503,6 +2381,36 @@ const NPC_PAL25 = [
 { top: '#163038', bottom: '#0b191e', skin: '#d2996c', hair: '#1e293b' }];
 let _seed = 0;
 function worldTag(x, y, text, color) { ctx.save(); ctx.font = `900 ${Math.max(8, Math.round(cellW * 0.19))}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = color; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.fillText(text, x, y - cellW * 1.2); ctx.restore(); }
+// Símbolos de estado sobre el personaje (hidratación baja, intoxicación, consumibles activos...). Config en consumables.js
+function drawStatusSymbols(px, py, now) {
+const C = window.ConsumableSystem;
+if (!C) return;
+pruneExpiredEffects(now);
+const list = C.statusSymbols({ now, intoxication: player.intoxication, hydration: player.vibe, hydrationMax: 100, stuck: player.stickyLock > 0, dizzy: now < dizzinessUntil, effects: player.activeEffects });
+if (!list.length) return;
+const size = Math.max(14, cellW * 0.42), gap = size * 0.18;
+const total = list.length * size + (list.length - 1) * gap;
+const y = py - cellW * 1.2 - cellW * 0.3 - size * 0.5;
+ctx.save();
+ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+list.forEach((sy, i) => {
+const x = px - total / 2 + size / 2 + i * (size + gap);
+const bob = Math.sin(now * 0.006 + i) * size * 0.06;
+const k = sy.pulse ? 1 + Math.sin(now * 0.014) * 0.14 : 1;
+ctx.globalAlpha = (sy.blink && Math.sin(now * 0.03) < 0) ? 0.35 : 1;
+ctx.beginPath(); ctx.arc(x, y + bob, size * 0.56 * k, 0, Math.PI * 2);
+ctx.fillStyle = 'rgba(10,12,22,0.8)'; ctx.fill();
+ctx.lineWidth = 1.6; ctx.strokeStyle = sy.color; ctx.globalAlpha *= 0.55; ctx.stroke(); ctx.globalAlpha = (sy.blink && Math.sin(now * 0.03) < 0) ? 0.35 : 1;
+if (sy.ring !== null) {
+ctx.beginPath(); ctx.arc(x, y + bob, size * 0.56 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * sy.ring);
+ctx.lineWidth = 2.6; ctx.strokeStyle = sy.color; ctx.stroke();
+}
+ctx.font = `${Math.round(size * 0.62 * k)}px system-ui`;
+ctx.fillStyle = '#fff';
+ctx.fillText(sy.emoji, x, y + bob + size * 0.03);
+});
+ctx.restore();
+}
 function P(col, row) { return projectPoint(col, row, cameraRow); }
 // Escala los tamaños basados en cellW/cellH al tamaño en perspectiva de ese punto
 function setS(p) { cellW = cellH = (viewW / COLS) * p.scale * 0.9; }
@@ -3029,6 +2937,7 @@ player.selectedInvIdx = Math.max(0, player.inventory.length - 1);
 lastInvSig = null;
 if (item.id === 'cigarettes') startPlayerAction('smoke');
 else if (item.id === 'water' || item.id === 'alcohol') startPlayerAction('drink');
+else if (item.anim) startPlayerAction(item.anim);
 if (item.id === 'water') {
 player.vibe = Math.min(100, Math.max(0, player.vibe + item.waterDelta));
 player.intoxication = Math.max(0, player.intoxication + item.intoxDelta);
@@ -3045,6 +2954,18 @@ renderSlotsAndHearts();
 updateHUD();
 return true;
 }
+if (item.instant) {
+player.intoxication = Math.max(0, player.intoxication + item.intoxDelta);
+player.vibe = Math.min(100, Math.max(0, player.vibe + item.waterDelta));
+dizzinessUntil = 0;
+spawnParticles(player.col, player.row, item.color, 16);
+spawnShockwave(player.col, player.row, item.color);
+audio.playSfx(true, 1.25);
+showToast(item.useMsg, item.color);
+renderSlotsAndHearts();
+updateHUD();
+return true;
+}
 const extremeActive = player.activeEffects.find(ef => {
 const efDef = CONSUMABLE_CATALOG[ef.id];
 return (item.extremeMixWith && item.extremeMixWith.includes(ef.id)) ||
@@ -3055,7 +2976,7 @@ const efDef = CONSUMABLE_CATALOG[ef.id];
 return (item.moderateMixWith && item.moderateMixWith.includes(ef.id)) ||
 (efDef && efDef.moderateMixWith && efDef.moderateMixWith.includes(item.id));
 });
-player.intoxication += item.intoxDelta > 0 ? item.intoxDelta * (1 - accFx('intoxReduction')) : item.intoxDelta;
+player.intoxication = Math.max(0, player.intoxication + (item.intoxDelta > 0 ? item.intoxDelta * (1 - accFx('intoxReduction')) : item.intoxDelta));
 player.vibe = Math.max(0, Math.min(100, player.vibe + item.waterDelta));
 if (extremeActive || player.intoxication >= 100) {
 renderSlotsAndHearts();
@@ -3072,7 +2993,8 @@ id: item.id,
 name: item.name,
 emoji: item.emoji,
 color: item.color,
-endsAt: performance.now() + item.durationSec * 1000 * (1 + accFx('effectDuration'))
+endsAt: performance.now() + item.durationSec * 1000 * (1 + accFx('effectDuration')),
+durationMs: item.durationSec * 1000 * (1 + accFx('effectDuration'))
 };
 if (existingIdx !== -1) {
 player.activeEffects[existingIdx] = newEffect;
@@ -3085,7 +3007,7 @@ triggerModerateMixPenalty(item.name, moderateActive.name);
 spawnParticles(player.col, player.row, item.color, 20);
 spawnShockwave(player.col, player.row, item.color);
 audio.playSfx(true, 1.3);
-showToast(item.useMsg, item.color);
+showToast(item.useMsg, item.color, item.badMsg);
 }
 renderSlotsAndHearts();
 updateActiveEffectsUI();
@@ -3342,7 +3264,7 @@ hubStands = [];
 ACCESSORIES.forEach((acc, idx) => {
 hubStands.push({ col: idx < 5 ? 1 : 3, row: 3 + (idx % 5), kind: 'accessory', item: acc });
 });
-const shopConsumables = ['stimulants', 'psychedelics', 'ecstasy', 'opioids', 'ketamine', 'marijuana'];
+const shopConsumables = (window.CONSUMABLE_CONFIG && window.CONSUMABLE_CONFIG.hubShop) || ['stimulants', 'psychedelics', 'ecstasy', 'opioids', 'ketamine', 'marijuana'];
 shopConsumables.forEach((key, idx) => {
 hubStands.push({ col: 5, row: 2 + idx, kind: 'consumable', item: CONSUMABLE_CATALOG[key] });
 });
@@ -3944,8 +3866,12 @@ const col = Math.floor(Math.random() * COLS);
 friendRows.push({ row, visualRow: row, col, length, dir, passedPlayer: false });
 }
 function rollFindableConsumableId() {
-const available = FINDABLE_POOL.filter(id => id === 'water' || id === 'alcohol' || id === 'cigarettes' || !!hubState.unlockedCon[id]);
-return available[Math.floor(Math.random() * available.length)] || 'water';
+const available = FINDABLE_POOL.filter(isConsumableFindable);
+if (!available.length) return 'water';
+const wOf = id => Math.max(0.01, CONSUMABLE_CATALOG[id].dropWeight || 1);
+let r = Math.random() * available.reduce((t, id) => t + wOf(id), 0);
+for (const id of available) { r -= wOf(id); if (r <= 0) return id; }
+return available[available.length - 1];
 }
 function buildEntranceZone() {
 const R = START_ROW;
@@ -4431,9 +4357,11 @@ shockwaves.push({ col, row, radius: 0.25, alpha: 0.9, color: color || '#00f5d4' 
 function damagePlayer(reason) {
 const now = performance.now();
 if (now < player.invulnUntil) return;
-if (hasActiveEffect('alcohol')) {
+const invEf = conEffectWith('invulnerable');
+if (invEf) {
 player.invulnUntil = now + 900;
-showToast('🍺 IMMUNE FROM ALCOHOL (CLUMSY CONTROL)', '#facc15');
+const invDef = CONSUMABLE_CATALOG[invEf.id];
+showToast((invDef && invDef.immuneMsg) || `${invEf.emoji} ${invEf.name.toUpperCase()} ABSORBED THE HIT`, invEf.color);
 return;
 }
 levelRunMetrics.hitsTaken++;
@@ -4526,9 +4454,10 @@ lastFrameTime = performance.now();
 audio.start(stage.halfTime ? stage.bpm / 2 : stage.bpm);
 }
 }
-function showToast(text, color = '#fee440') {
+function showToast(text, color = '#fee440', badText = '') {
 feedbackToast.textContent = text;
 feedbackToast.style.color = color;
+if (badText) { const b = document.createElement('span'); b.style.color = '#ff6b6b'; b.textContent = ' • ' + badText; feedbackToast.appendChild(b); }
 feedbackToast.style.opacity = '1';
 feedbackToast.style.transform = 'translateX(-50%) translateY(-4px)';
 clearTimeout(showToast._timer);
@@ -4605,7 +4534,7 @@ sub.pulse = 1.0;
 if (Math.abs(sub.row - player.row) < 12) spawnShockwave(sub.col, sub.row, stage.accent);
 const dx = player.col - sub.col, dy = player.row - sub.row;
 if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1 && !(dx === 0 && dy === 0)) {
-if (hasActiveEffect('stimulants') || hasActiveEffect('alcohol')) {
+if (conFx('pushImmune') > 0) {
 showToast('⚡ IMMUNE TO SUBWOOFER PUSH', '#38bdf8');
 } else {
 const tx = Math.max(0, Math.min(COLS - 1, player.col + Math.sign(dx)));
@@ -4689,7 +4618,7 @@ fanDancers.forEach(f => {
 f.open = !f.open;
 if (f.open) {
 if (Math.abs(f.row - player.row) < 11) spawnShockwave(f.col, f.row, '#00bbf9');
-if (player.row === f.row && player.col === f.col + f.blowDir && !hasActiveEffect('stimulants')) {
+if (player.row === f.row && player.col === f.col + f.blowDir && !(conFx('hazardImmune') > 0)) {
 const pushCol = Math.max(0, Math.min(COLS - 1, player.col + f.blowDir));
 if (pushCol !== player.col && !isCellBlockedByNpc(pushCol, player.row)) {
 player.col = pushCol;
@@ -4750,7 +4679,7 @@ if (levelTransitioning) return;
 levelTransitioning = true;
 aimState.active = false;
 startPlayerAction('celebrate');
-const bonus = (8 + currentLevelIdx * 3) + (hasActiveEffect('ecstasy') ? 5 : 0);
+const bonus = (8 + currentLevelIdx * 3) + conFx('levelBonus');
 hubState.vinyls += bonus;
 stats.vinylsEarned += bonus;
 stats.score += 500 + currentLevelIdx * 250;
@@ -4819,7 +4748,7 @@ return c === player.col && r === player.row;
 if (hitTrain || hitFriendRow || hitGuard || hitCouple || hitMosh || hitSync) {
 moveMirrorNpcs(0, -1);
 player.stickyLock = 0;
-if (!hasActiveEffect('alcohol') && performance.now() >= player.invulnUntil) {
+if (!(conFx('invulnerable') > 0) && performance.now() >= player.invulnUntil) {
 const pushDirRow = hitFriendRow ? hitFriendRow.dir : 1;
 const pushedRow = Math.max(GOAL_ROW, Math.min(START_ROW + 1, player.row + pushDirRow));
 if (!isCellBlockedByNpc(player.col, pushedRow)) player.row = pushedRow;
@@ -4842,7 +4771,7 @@ const itemIdx = floorCollectibles.findIndex(it => it.col === player.col && it.ro
 if (itemIdx !== -1) {
 const picked = floorCollectibles.splice(itemIdx, 1)[0];
 if (picked.type === 'vinyl') {
-const gain = (hasActiveEffect('ecstasy') ? 2 : 1) + accFx('vinylBonus');
+const gain = 1 + conFx('vinylBonus') + accFx('vinylBonus');
 hubState.vinyls += gain;
 stats.vinylsEarned += gain;
 stats.score += 60 * gain;
@@ -4886,11 +4815,11 @@ showToast('🎧 DANCE TO THE FRONT ROW!', stage.primary);
 function getBeatToleranceParams() {
 const isLevel1 = (gameMode === 'level' && currentZoneIdx === 0 && currentLevelIdx === 0);
 const earlyWarmup = (isLevel1 && (START_ROW - player.row) < 12) ? 0.06 : 0;
-const alcoholEase = hasActiveEffect('alcohol') ? 0.14 : 0;
+const alcoholEase = conFx('beatTolerance');
 const dif = (gameMode === 'level' && stage.difficulty) ? stage.difficulty : null;
 const baseTol = dif ? dif.tolerance : (isLevel1 ? 0.84 : Math.max(0.62, 0.74 - currentLevelIdx * 0.04));
 const tolFrac = Math.min(0.96, baseTol + earlyWarmup + alcoholEase + accFx('beatTolerance'));
-const perfFrac = (dif ? dif.perfect : (isLevel1 ? 0.30 : Math.max(0.20, 0.25 - currentLevelIdx * 0.015))) + accFx('perfectWindow');
+const perfFrac = (dif ? dif.perfect : (isLevel1 ? 0.30 : Math.max(0.20, 0.25 - currentLevelIdx * 0.015))) + accFx('perfectWindow') + conFx('perfectWindow');
 return { isLevel1, tolFrac: tutorialPhase !== 'none' ? Math.max(tolFrac, 0.9) : tolFrac, perfFrac };
 }
 function handlePlayerAction(type, dx = 0, dy = 0) {
@@ -4938,7 +4867,7 @@ const now = performance.now();
 const elapsed = ((now - lastBeatTime) % beatIntervalMs + beatIntervalMs) % beatIntervalMs;
 const distToBeat = Math.min(elapsed, beatIntervalMs - elapsed);
 const { isLevel1, tolFrac, perfFrac } = getBeatToleranceParams();
-const slowSubstance = hasActiveEffect('opioids') || hasActiveEffect('ketamine');
+const slowSubstance = conFx('slowMove') > 0;
 const tolerance = beatIntervalMs * tolFrac;
 const isPerfect = distToBeat <= beatIntervalMs * perfFrac;
 if (distToBeat > tolerance || actedThisBeat) {
@@ -4957,6 +4886,18 @@ audio.playSfx(false, 1.1);
 spawnParticles(player.col, player.row, player.accessory.color, 14);
 showToast(`${player.accessory.emoji} ${player.accessory.name.toUpperCase()} FORGAVE THE MISS`, player.accessory.color);
 renderSlotsAndHearts();
+updateHUD();
+return;
+}
+const barEf = conEffectWith('forgiveMiss');
+if (barEf) {
+player.activeEffects = player.activeEffects.filter(e => e !== barEf);
+beatAccuracyFlash = 1.0;
+beatAccuracyColor = barEf.color;
+audio.playSfx(false, 1.1);
+spawnParticles(player.col, player.row, barEf.color, 14);
+showToast(`${barEf.emoji} ${barEf.name.toUpperCase()} FORGAVE THE MISS`, barEf.color);
+updateActiveEffectsUI();
 updateHUD();
 return;
 }
@@ -4979,20 +4920,21 @@ if (isPerfect) {
 stats.perfectBeats++;
 levelRunMetrics.perfects++;
 }
-const pointsBoost = hasActiveEffect('ecstasy') ? 2 : 1;
-player.combo = Math.min(32, player.combo + pointsBoost);
+const comboStep = 1 + Math.round(conFx('comboBonus'));
+const scoreMult = 1 + conFx('scoreBonus');
+player.combo = Math.min(32, player.combo + comboStep);
 player.maxCombo = Math.max(player.maxCombo, player.combo);
 levelRunMetrics.maxCombo = Math.max(levelRunMetrics.maxCombo, player.combo);
 const basePoints = isPerfect ? 25 : 10;
-const scoreGain = basePoints * player.combo * pointsBoost;
+const scoreGain = Math.round(basePoints * player.combo * scoreMult);
 stats.score += scoreGain;
-const vibeGain = hasActiveEffect('marijuana') ? 0.8 : 1.8;
+const vibeGain = Math.max(0.2, 1.8 - conFx('vibeGainReduction'));
 player.vibe = Math.min(100, player.vibe + vibeGain);
 player.danceAnim = isPerfect ? 1.25 : 0.9;
 player.dancePose = (player.dancePose + 1) % 4;
 beatAccuracyFlash = 1.0;
 beatAccuracyColor = isPerfect ? '#fee440' : '#00f5d4';
-if (player.stickyLock > 0 && !hasActiveEffect('stimulants')) {
+if (player.stickyLock > 0 && !(conFx('hazardImmune') > 0)) {
 player.stickyLock--;
 audio.playSfx(true, 1.35);
 spawnParticles(player.col, player.row, '#a3ff12', 14);
@@ -5006,13 +4948,13 @@ spawnShockwave(player.col, player.row, isPerfect ? '#fee440' : stage.primary);
 if (isPerfect) spawnParticles(player.col, player.row, '#fee440', 10);
 showToast(`${isPerfect ? '★ PERFECT' : 'GOOD'} +${scoreGain} • x${player.combo}`, isPerfect ? '#fee440' : '#00f5d4');
 } else if (type === 'move') {
-const fastSubstance = (hasActiveEffect('stimulants') || hasActiveEffect('cigarettes')) && !slowSubstance;
+const fastSubstance = (conFx('fastMove') > 0) && !slowSubstance;
 const maxSteps = fastSubstance ? 2 : 1;
 let stepsTaken = 0;
 for (let s = 0; s < maxSteps; s++) {
 let stepDx = dx;
 if (s === 0 && secretRoomTryEnter(dx)) return;
-if (hasActiveEffect('alcohol') && s === 0 && Math.random() < 0.22) {
+if (conFx('clumsy') > 0 && s === 0 && Math.random() < conFx('clumsy')) {
 stepDx = Math.max(-1, Math.min(1, dx + (Math.random() < 0.5 ? -1 : 1)));
 }
 const nextCol = Math.max(0, Math.min(COLS - 1, player.col + stepDx));
@@ -5042,11 +4984,11 @@ if (fastSubstance && stepsTaken === 2) {
 spawnParticles(player.col, player.row, stage.secondary, 12);
 }
 const landedTile = specialTiles.get(tileKey(player.col, player.row));
-if (landedTile && accFx('floorImmunity') > 0 && !hasActiveEffect('stimulants')) {
+if (landedTile && accFx('floorImmunity') > 0 && !(conFx('hazardImmune') > 0)) {
 spawnParticles(player.col, player.row, player.accessory.color, 8);
 showToast(`${player.accessory.emoji} GRIP! NO ${landedTile.type === 'sticky' ? 'STICK' : 'SLIP'}`, player.accessory.color);
 }
-if (landedTile && !hasActiveEffect('stimulants') && !(accFx('floorImmunity') > 0)) {
+if (landedTile && !(conFx('hazardImmune') > 0) && !(accFx('floorImmunity') > 0)) {
 if (landedTile.type === 'slippery') {
 const slideCol = Math.max(0, Math.min(COLS - 1, player.col + dx));
 const slideRow = Math.max(GOAL_ROW, Math.min(START_ROW + 1, player.row + dy));
@@ -5399,8 +5341,8 @@ ctx.fill();
 ctx.restore();
 return;
 }
-const slowSubstance = hasActiveEffect('opioids') || hasActiveEffect('ketamine');
-const fastSubstance = gameMode === 'level' && (hasActiveEffect('stimulants') || hasActiveEffect('cigarettes')) && !slowSubstance;
+const slowSubstance = conFx('slowMove') > 0;
+const fastSubstance = gameMode === 'level' && (conFx('fastMove') > 0) && !slowSubstance;
 const maxSteps = fastSubstance ? 2 : 1;
 const stepTargets = [];
 let simCol = player.col;
@@ -5513,8 +5455,8 @@ ctx.beginPath(); ctx.arc(q.x, q.y, 2.6 * q.scale + 0.8, 0, Math.PI * 2); ctx.fil
 });
 ctx.restore(); return;
 }
-const slow = hasActiveEffect('opioids') || hasActiveEffect('ketamine');
-const fast = (hasActiveEffect('stimulants') || hasActiveEffect('cigarettes')) && !slow;
+const slow = conFx('slowMove') > 0;
+const fast = (conFx('fastMove') > 0) && !slow;
 const maxSteps = fast ? 2 : 1, targets = [];
 let sc = player.col, sr = player.row;
 for (let i = 0; i < maxSteps; i++) {
@@ -5648,7 +5590,7 @@ const a = arr.slice();
 for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
 return a;
 };
-const srPool = () => FINDABLE_POOL.filter(id => id === 'water' || id === 'alcohol' || id === 'cigarettes' || !!hubState.unlockedCon[id]);
+const srPool = () => FINDABLE_POOL.filter(isConsumableFindable);
 const srAccObj = (acc) => ({ id: acc.id, name: acc.name, emoji: acc.emoji, shield: acc.shield, maxShield: acc.shield, color: acc.color });
 function srText(t, x, y, font, color, align = 'center', maxW) {
 ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align;
@@ -6057,7 +5999,7 @@ ctx.beginPath(); ctx.ellipse(px, py, pRadius * 1.45, pRadius * 0.6, 0, 0, Math.P
 ctx.strokeStyle = player.accessory.color; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
 }
 ctx.beginPath(); ctx.ellipse(px, py, 21 * pp.scale, 8.5 * pp.scale, 0, 0, Math.PI * 2);
-ctx.strokeStyle = hasActiveEffect('alcohol') ? '#facc15' : stage.primary; ctx.lineWidth = 2.4 * pp.scale; ctx.stroke();
+ctx.strokeStyle = (conEffectWith('invulnerable') || { color: stage.primary }).color; ctx.lineWidth = 2.4 * pp.scale; ctx.stroke();
 const isInvuln = now < player.invulnUntil;
 const blinkAlpha = isInvuln ? (Math.sin(now * 0.03) > 0 ? 0.95 : 0.35) : 1;
 ctx.save();
@@ -6093,6 +6035,7 @@ palette: { top: '#181b24', bottom: '#0d0f14', accent: stage.primary, skin: '#f1c
 bounce: player.danceAnim * 8, sway: danceSwing * 0.3, pose: player.dancePose, isPlayer: true, label: 'YOU' });
 }
 ctx.restore();
+drawStatusSymbols(px, py, now);
 for (let i = shockwaves.length - 1; i >= 0; i--) {
 const sw = shockwaves[i]; sw.radius += 0.14; sw.alpha *= 0.9;
 const q = PP(sw.col + 0.5, sw.row + 0.65);
@@ -6130,11 +6073,7 @@ pruneExpiredEffects(now);
 if (Math.floor(now / 250) !== Math.floor((now - dt * 1000) / 250)) updateActiveEffectsUI();
 if (gameMode === 'level' && !levelTransitioning && tutorialPhase === 'none') {
 levelTimeLeft -= dt;
-let passiveWaterDrain = 0.72;
-if (hasActiveEffect('marijuana')) passiveWaterDrain += 0.55;
-if (hasActiveEffect('stimulants')) passiveWaterDrain += 0.65;
-if (hasActiveEffect('ecstasy')) passiveWaterDrain += 0.45;
-if (hasActiveEffect('cigarettes')) passiveWaterDrain += 0.30;
+let passiveWaterDrain = Math.max(0.1, 0.72 + conFx('waterDrain'));
 player.vibe = Math.max(0, player.vibe - passiveWaterDrain * dt);
 if (player.vibe <= 0) handlePlayerDeath('You ran out of hydration on the dancefloor!');
 else if (levelTimeLeft <= 0) { levelTimeLeft = 0; handlePlayerDeath('Time ran out before reaching the Front Row!'); }
@@ -6183,7 +6122,7 @@ const _camCfg = getActiveCamParams();
 drawStageBackground(now);
 const startVisRow = Math.max(0, Math.floor(cameraRow - _camCfg.visibleDepthRows) - 1);
 const endVisRow = Math.min(TOTAL_ROWS - 1, Math.ceil(cameraRow + 2));
-const psyVision = hasActiveEffect('psychedelics');
+const psyVision = conFx('psyVision') > 0;
 const _cw0 = cellW, _ch0 = cellH;
 starterPickups.forEach(sp => {
 if (sp.row < startVisRow || sp.row > endVisRow) return;

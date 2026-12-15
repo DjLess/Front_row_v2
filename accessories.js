@@ -9,8 +9,9 @@
    CAMPOS DE UN ACCESORIO
    id, name, emoji, price, color → identidad, precio en vinilos y color de HUD / partículas
    shield                        → golpes que absorbe (0 = no es escudo)
-   desc                          → texto largo (tooltip al mantener pulsado el slot)
-   short                         → texto corto que se muestra al equipar
+   desc                          → texto completo (tooltip al mantener pulsado el slot), con números
+   short                         → texto corto que se muestra al equipar (efecto clave, sin números largos)
+   (Mismo vocabulario fijo que consumables.js: SHIELD, TIMING, SAVE, GRIP, HYDRATION, INTOX, VINYLS...)
    tag                           → etiqueta de 6-7 letras bajo el icono del slot
    effects                       → { clave: valor }  (ver tabla de abajo)
    wardrobe                      → prenda de character_generator que se ve en el personaje.
@@ -41,55 +42,55 @@
   const ACCESSORY_DEFS = [
     // ---- Escudos (ya existían) ---------------------------------------------------------
     { id: 'shades_1', name: 'Shades', emoji: '🕶️', price: 20, shield: 2, color: '#38bdf8',
-      desc: 'Passive shield: absorbs 2 hits.',
-      short: 'ABSORBS 2 HITS', tag: 'SHIELD',
+      desc: 'SHIELD: absorbs 2 hits.',
+      short: 'SHIELD x2', tag: 'SHIELD',
       effects: {},
       wardrobe: { shades: 'berlin_speed_shades' }, colors: { lens: '#38bdf8' } },
     { id: 'shades_2', name: 'Golden Shades', emoji: '🕶️', price: 45, shield: 3, color: '#facc15',
-      desc: 'Passive shield: absorbs 3 hits.',
-      short: 'ABSORBS 3 HITS', tag: 'SHIELD',
+      desc: 'SHIELD: absorbs 3 hits.',
+      short: 'SHIELD x3', tag: 'SHIELD',
       effects: {},
       wardrobe: { shades: 'y2k_wraparound' }, colors: { lens: '#facc15' } },
     { id: 'shades_3', name: 'Neon Shades', emoji: '🕶️', price: 80, shield: 4, color: '#e879f9',
-      desc: 'Passive shield: absorbs 4 hits.',
-      short: 'ABSORBS 4 HITS', tag: 'SHIELD',
+      desc: 'SHIELD: absorbs 4 hits.',
+      short: 'SHIELD x4', tag: 'SHIELD',
       effects: {},
       wardrobe: { shades: 'tinted_rimless_pink_cyan' }, colors: { lens: '#e879f9' } },
 
     // ---- Nuevos ------------------------------------------------------------------------
     { id: 'studio_headphones', name: 'Studio Headphones', emoji: '🎧', price: 60, shield: 0, color: '#fee440',
-      desc: 'Wider beat window: easier to hit the beat and to land PERFECTs.',
-      short: 'WIDER BEAT WINDOW', tag: 'TIMING',
+      desc: 'TIMING: wider beat window (+7%) and easier PERFECT (+4%).',
+      short: 'TIMING+', tag: 'TIMING',
       effects: { beatTolerance: 0.07, perfectWindow: 0.04 },
       wardrobe: { hats: 'tech_headband_phones' } },
     { id: 'leg_warmers', name: 'Flared Leg Warmers', emoji: '🧦', price: 50, shield: 0, color: '#f59e0b',
-      desc: '+1 extra vinyl for every vinyl you pick up.',
-      short: '+1 VINYL PER PICKUP', tag: 'VINYL+',
+      desc: 'VINYLS: +1 extra vinyl for every vinyl you pick up.',
+      short: 'VINYLS +1', tag: 'VINYLS',
       effects: { vinylBonus: 1 },
       wardrobe: { accessories: 'leg_warmers_flared' } },
     { id: 'led_cuffs', name: 'LED Glow Cuffs', emoji: '✨', price: 70, shield: 0, color: '#00f5d4',
-      desc: 'Forgives the first missed beat of each level: no hydration lost, combo kept.',
-      short: 'FIRST MISS FORGIVEN', tag: '1 SAVE',
+      desc: 'SAVE: forgives the first missed beat of each level (no hydration lost, combo kept).',
+      short: 'SAVE x1', tag: 'SAVE',
       effects: { forgiveMiss: 1 },
       wardrobe: { accessories: 'led_glow_cuffs' } },
     { id: 'smoke_goggles', name: 'Smoke Goggles', emoji: '🥽', price: 55, shield: 0, color: '#22d3ee',
-      desc: 'Intoxication rises 35% less from consumables.',
-      short: '-35% INTOXICATION', tag: 'INTOX-',
+      desc: 'INTOX: consumables raise intoxication 35% less.',
+      short: 'INTOX -35%', tag: 'INTOX-',
       effects: { intoxReduction: 0.35 },
       wardrobe: { shades: 'goggles_forehead' }, colors: { lens: '#22d3ee' } },
     { id: 'grip_gloves', name: 'Grip Gloves', emoji: '🧤', price: 65, shield: 0, color: '#fb923c',
-      desc: 'Immune to slippery and sticky floors.',
-      short: 'NO SLIP / NO STICK', tag: 'GRIP',
+      desc: 'GRIP: immune to slippery and sticky floors.',
+      short: 'GRIP', tag: 'GRIP',
       effects: { floorImmunity: 1 },
       wardrobe: { accessories: 'fingerless_gloves_armwarmers' } },
     { id: 'chest_rig', name: 'Chest Rig', emoji: '🎒', price: 75, shield: 0, color: '#94a3b8',
-      desc: 'Consumable effects last 40% longer.',
-      short: 'EFFECTS LAST +40%', tag: 'LONGER',
+      desc: 'TIME: consumable effects last 40% longer.',
+      short: 'EFFECTS +40%', tag: 'TIME+',
       effects: { effectDuration: 0.4 },
       wardrobe: { accessories: 'crossbody_chest_rig' } },
     { id: 'fur_hood', name: 'Fur Hood', emoji: '🧥', price: 85, shield: 0, color: '#f472b6',
-      desc: 'Missing the beat costs half the hydration.',
-      short: 'MISSES COST HALF', tag: 'HYDRO',
+      desc: 'HYDRATION: missing the beat costs half the hydration.',
+      short: 'HYDRATION', tag: 'HYDRO',
       effects: { offBeatReduction: 0.5 },
       wardrobe: { hats: 'fur_rave_hood' } }
   ];
