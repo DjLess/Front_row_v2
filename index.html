@@ -1679,6 +1679,7 @@ Reach the <strong>Front Row (50m)</strong> on the beat while managing <strong>Hy
 <script src="zones.js"></script>
 <script src="character_generator.js"></script>
 <script src="player_anims.js"></script>
+<script src="accessories.js"></script>
 <script>
 (() => {
 const canvas = document.getElementById('gameCanvas');
@@ -1953,11 +1954,30 @@ useMsg: '🌿 ZAZA! EASIER DANCE / DEHYDRATES (20s)'
 }
 };
 const FINDABLE_POOL = ['stimulants', 'psychedelics', 'ecstasy', 'alcohol', 'opioids', 'ketamine', 'marijuana', 'cigarettes', 'water'];
-const ACCESSORIES = [
+const ACCESSORIES = window.ACCESSORY_DEFS || [
 { id: 'shades_1', name: 'Shades', emoji: '🕶️', price: 20, shield: 2, color: '#38bdf8', desc: 'Passive shield: absorbs 2 hits.' },
 { id: 'shades_2', name: 'Golden Shades', emoji: '🕶️', price: 45, shield: 3, color: '#facc15', desc: 'Passive shield: absorbs 3 hits.' },
 { id: 'shades_3', name: 'Neon Shades', emoji: '🕶️', price: 80, shield: 4, color: '#e879f9', desc: 'Passive shield: absorbs 4 hits.' }
 ];
+// Efecto numérico del accesorio equipado (0 si no tiene ese efecto). Se definen en accessories.js.
+function accFx(key) {
+return (window.AccessorySystem && player.accessory) ? window.AccessorySystem.fx(player.accessory.id, key) : 0;
+}
+// Refleja el accesorio equipado en el sprite del personaje activo (solo trabaja si algo cambió).
+function syncAccessoryVisual() {
+try {
+const A = window.AccessorySystem, P = window.PlayerAnims;
+if (!A || !P) return;
+A.syncVisual(P, player.accessory ? player.accessory.id : null, (key) => SPRITES.sheetFrame(key, 'idle_down', 0));
+} catch (e) {}
+}
+// Etiqueta corta del slot de accesorio (HUD).
+function accSlotTag() {
+const info = ACCESSORIES.find(a => a.id === player.accessory.id);
+const cap = accFx('forgiveMiss');
+if (cap > 0 && (levelRunMetrics.forgiveUsed || 0) >= cap) return 'USED';
+return info && info.tag ? info.tag : 'ON';
+}
 const HUB_SAVE_KEY = 'rotc_roguelike_v3_save';
 const hubState = {
 vinyls: 40,
@@ -2922,7 +2942,7 @@ showToast(`🤢 ${reason}`, '#ff2a55');
 }
 function triggerModerateMixPenalty(itemAName, itemBName) {
 player.combo = 1;
-player.intoxication = Math.min(96, player.intoxication + 16);
+player.intoxication = Math.min(96, player.intoxication + 16 * (1 - accFx('intoxReduction')));
 player.vibe = Math.max(5, player.vibe - 8);
 dizzinessUntil = performance.now() + 3500;
 screenShake = 10;
@@ -3035,7 +3055,7 @@ const efDef = CONSUMABLE_CATALOG[ef.id];
 return (item.moderateMixWith && item.moderateMixWith.includes(ef.id)) ||
 (efDef && efDef.moderateMixWith && efDef.moderateMixWith.includes(item.id));
 });
-player.intoxication += item.intoxDelta;
+player.intoxication += item.intoxDelta > 0 ? item.intoxDelta * (1 - accFx('intoxReduction')) : item.intoxDelta;
 player.vibe = Math.max(0, Math.min(100, player.vibe + item.waterDelta));
 if (extremeActive || player.intoxication >= 100) {
 renderSlotsAndHearts();
@@ -3052,7 +3072,7 @@ id: item.id,
 name: item.name,
 emoji: item.emoji,
 color: item.color,
-endsAt: performance.now() + item.durationSec * 1000
+endsAt: performance.now() + item.durationSec * 1000 * (1 + accFx('effectDuration'))
 };
 if (existingIdx !== -1) {
 player.activeEffects[existingIdx] = newEffect;
@@ -3230,6 +3250,7 @@ if (window.PlayerAnims) SPRITES.sheetFrame(window.PlayerAnims.sheet, 'idle_down'
 function selectPlayerCharacter(key) {
 if (!window.PlayerAnims || !window.PlayerAnims.setCharacter(key)) return false;
 SPRITES.sheetFrame(key, 'idle_down', 0);
+syncAccessoryVisual();
 try { localStorage.setItem('rave_player_character', key); } catch (e) {}
 return true;
 }
@@ -3317,8 +3338,9 @@ return `${c},${r}`;
 }
 function buildHubInteractables() {
 hubStands = [];
+// Accesorios: dos columnas de 5 vitrinas (col 1 y col 3, filas 3-7) con un pasillo en medio (col 2)
 ACCESSORIES.forEach((acc, idx) => {
-hubStands.push({ col: 1, row: 4 + idx, kind: 'accessory', item: acc });
+hubStands.push({ col: idx < 5 ? 1 : 3, row: 3 + (idx % 5), kind: 'accessory', item: acc });
 });
 const shopConsumables = ['stimulants', 'psychedelics', 'ecstasy', 'opioids', 'ketamine', 'marijuana'];
 shopConsumables.forEach((key, idx) => {
@@ -3372,10 +3394,10 @@ particles = [];
 shockwaves = [];
 levelMissions = [];
 buildHubInteractables();
-player.col = 3;
-player.row = 6;
-player.visualX = 3;
-player.visualY = 6;
+player.col = 2;
+player.row = 8;
+player.visualX = 2;
+player.visualY = 8;
 player.vibe = 100;
 player.intoxication = 0;
 player.combo = 1;
@@ -3388,6 +3410,10 @@ if (introSkipBadge) introSkipBadge.classList.add('hidden');
 cameraRow = 0;
 progressTrack.style.display = 'none';
 renderMissionsUI();
+{
+const eqAcc = ACCESSORIES.find(a => a.id === hubState.equippedAccId);
+player.accessory = eqAcc ? { id: eqAcc.id, name: eqAcc.name, emoji: eqAcc.emoji, shield: eqAcc.shield, maxShield: eqAcc.shield, color: eqAcc.color } : null;
+}
 renderSlotsAndHearts();
 updateActiveEffectsUI();
 updateHUD();
@@ -3429,7 +3455,7 @@ saveHub();
 renderSlotsAndHearts();
 spawnParticles(c, r, acc.color, 14);
 audio.playSfx(true, 1.2);
-showToast(`${acc.emoji} ${acc.name.toUpperCase()} EQUIPPED`, acc.color);
+showToast(`${acc.emoji} ${acc.name.toUpperCase()} EQUIPPED${acc.short ? ' • ' + acc.short : ''}`, acc.color);
 } else if (hubState.vinyls >= acc.price) {
 hubState.vinyls -= acc.price;
 hubState.unlockedAcc[acc.id] = true;
@@ -3441,10 +3467,10 @@ updateHUD();
 spawnShockwave(c, r, acc.color);
 spawnParticles(c, r, acc.color, 20);
 audio.playSfx(true, 1.4);
-showToast(`🔓 UNLOCKED: ${acc.emoji} ${acc.name.toUpperCase()}`, acc.color);
+showToast(`🔓 UNLOCKED: ${acc.emoji} ${acc.name.toUpperCase()}${acc.short ? ' • ' + acc.short : ''}`, acc.color);
 } else {
 audio.playSfx(false);
-showToast(`NEED ${acc.price} 💿 FOR ${acc.name.toUpperCase()}`, '#ff2a55');
+showToast(`NEED ${acc.price} 💿 FOR ${acc.name.toUpperCase()}${acc.short ? ' • ' + acc.short : ''}`, '#ff2a55');
 }
 } else if (stand.kind === 'consumable') {
 const item = stand.item;
@@ -3724,10 +3750,11 @@ showToast('+100 VINYLS ADDED 💿', '#fee440');
 btnDevVinyls.blur();
 });
 function renderSlotsAndHearts() {
-if (player.accessory && player.accessory.shield > 0) {
+syncAccessoryVisual();
+if (player.accessory && (player.accessory.shield > 0 || player.accessory.maxShield === 0)) {
 slotAccessoryEl.classList.add('has-item');
 slotAccessoryIcon.textContent = player.accessory.emoji;
-slotAccessorySub.textContent = `${player.accessory.shield}/${player.accessory.maxShield} 🛡`;
+slotAccessorySub.textContent = player.accessory.maxShield > 0 ? `${player.accessory.shield}/${player.accessory.maxShield} 🛡` : accSlotTag();
 } else {
 slotAccessoryEl.classList.remove('has-item');
 slotAccessoryIcon.textContent = '·';
@@ -3850,8 +3877,8 @@ const accInfo = player.accessory
 ? ACCESSORIES.find(a => a.id === player.accessory.id)
 : null;
 showHoldTooltip(
-accInfo ? `${accInfo.emoji} ${accInfo.name}`: '🕶️ Shield Slot',
-accInfo ? `${accInfo.desc} (${player.accessory.shield}/${player.accessory.maxShield} charges left)`: 'Equip Shades in the Backstage Hub to block bumps passively.',
+accInfo ? `${accInfo.emoji} ${accInfo.name}`: '🎒 Accessory Slot',
+accInfo ? (player.accessory.maxShield > 0 ? `${accInfo.desc} (${player.accessory.shield}/${player.accessory.maxShield} charges left)` : accInfo.desc): 'Equip an accessory in the Backstage Hub to gain its effect.',
 accInfo ? accInfo.color : '#38bdf8'
 );
 }, 2000);
@@ -4815,7 +4842,7 @@ const itemIdx = floorCollectibles.findIndex(it => it.col === player.col && it.ro
 if (itemIdx !== -1) {
 const picked = floorCollectibles.splice(itemIdx, 1)[0];
 if (picked.type === 'vinyl') {
-const gain = hasActiveEffect('ecstasy') ? 2 : 1;
+const gain = (hasActiveEffect('ecstasy') ? 2 : 1) + accFx('vinylBonus');
 hubState.vinyls += gain;
 stats.vinylsEarned += gain;
 stats.score += 60 * gain;
@@ -4862,8 +4889,8 @@ const earlyWarmup = (isLevel1 && (START_ROW - player.row) < 12) ? 0.06 : 0;
 const alcoholEase = hasActiveEffect('alcohol') ? 0.14 : 0;
 const dif = (gameMode === 'level' && stage.difficulty) ? stage.difficulty : null;
 const baseTol = dif ? dif.tolerance : (isLevel1 ? 0.84 : Math.max(0.62, 0.74 - currentLevelIdx * 0.04));
-const tolFrac = Math.min(0.96, baseTol + earlyWarmup + alcoholEase);
-const perfFrac = dif ? dif.perfect : (isLevel1 ? 0.30 : Math.max(0.20, 0.25 - currentLevelIdx * 0.015));
+const tolFrac = Math.min(0.96, baseTol + earlyWarmup + alcoholEase + accFx('beatTolerance'));
+const perfFrac = (dif ? dif.perfect : (isLevel1 ? 0.30 : Math.max(0.20, 0.25 - currentLevelIdx * 0.015))) + accFx('perfectWindow');
 return { isLevel1, tolFrac: tutorialPhase !== 'none' ? Math.max(tolFrac, 0.9) : tolFrac, perfFrac };
 }
 function handlePlayerAction(type, dx = 0, dy = 0) {
@@ -4922,10 +4949,21 @@ audio.playSfx(false, 0.9);
 showToast(actedThisBeat ? 'ONE STEP PER BEAT' : 'ALMOST • WAIT FOR THE RING', '#ff6b00');
 return;
 }
+if ((levelRunMetrics.forgiveUsed || 0) < accFx('forgiveMiss')) {
+levelRunMetrics.forgiveUsed = (levelRunMetrics.forgiveUsed || 0) + 1;
+beatAccuracyFlash = 1.0;
+beatAccuracyColor = '#00f5d4';
+audio.playSfx(false, 1.1);
+spawnParticles(player.col, player.row, player.accessory.color, 14);
+showToast(`${player.accessory.emoji} ${player.accessory.name.toUpperCase()} FORGAVE THE MISS`, player.accessory.color);
+renderSlotsAndHearts();
+updateHUD();
+return;
+}
 player.combo = 1;
 player.dancePose = 0;
 const offBeatPenalty = isLevel1 ? 1.5 : 4;
-player.vibe -= offBeatPenalty;
+player.vibe -= offBeatPenalty * (1 - accFx('offBeatReduction'));
 beatAccuracyFlash = 1.0;
 beatAccuracyColor = '#ff2a55';
 screenShake = Math.max(screenShake, 4);
@@ -5004,7 +5042,11 @@ if (fastSubstance && stepsTaken === 2) {
 spawnParticles(player.col, player.row, stage.secondary, 12);
 }
 const landedTile = specialTiles.get(tileKey(player.col, player.row));
-if (landedTile && !hasActiveEffect('stimulants')) {
+if (landedTile && accFx('floorImmunity') > 0 && !hasActiveEffect('stimulants')) {
+spawnParticles(player.col, player.row, player.accessory.color, 8);
+showToast(`${player.accessory.emoji} GRIP! NO ${landedTile.type === 'sticky' ? 'STICK' : 'SLIP'}`, player.accessory.color);
+}
+if (landedTile && !hasActiveEffect('stimulants') && !(accFx('floorImmunity') > 0)) {
 if (landedTile.type === 'slippery') {
 const slideCol = Math.max(0, Math.min(COLS - 1, player.col + dx));
 const slideRow = Math.max(GOAL_ROW, Math.min(START_ROW + 1, player.row + dy));
@@ -5680,7 +5722,7 @@ const it = CONSUMABLE_CATALOG[id];
 L.stands.push({ col: mx(2 + i), row: 3, kind: 'item', item: it, price: it.price });
 });
 const cur = player.accessory ? player.accessory.maxShield : 0;
-const better = ACCESSORIES.filter(a => a.shield > cur);
+const better = ACCESSORIES.filter(a => a.shield > cur || (a.shield === 0 && (!player.accessory || a.id !== player.accessory.id)));
 if (better.length) {
 const a = better[Math.floor(Math.random() * better.length)];
 L.stands.push({ col: mx(5), row: 3, kind: 'acc', item: a, price: a.price });

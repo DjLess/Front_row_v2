@@ -384,6 +384,8 @@
   // La 'seed' solo fija detalles menores (ligera variación de proporciones, estampado).
   // Catálogo de prendas: RaveCharacterSystem.WARDROBE_CATALOG
   // ---------------------------------------------------------------------------
+  // Los presets base NO llevan gorro, gafas ni accesorios: esas 3 ranuras quedan en 'none'
+  // para que los accesorios equipados (accessories.js) se vean claros en el personaje.
   const CHARACTER_PRESETS = {
     player1: {
       label: 'PLAYER 1 · TECH HARNESS',
@@ -391,7 +393,7 @@
       palette: 'berghain_mono', colors: { accent: '#00F5D4', lens: '#00F5D4' },
       skinColor: '#EBC1A8', hairColor: '#0E0E12', hairStyle: 'curtain_y2k',
       wardrobe: { tops: 'tech_harness_crop', bottoms: 'vinyl_rave_pants', shoes: 'platform_combat_boots',
-                  hats: 'none', shades: 'cyber_mono_visor', accessories: 'chain_belt_wallet' }
+                  hats: 'none', shades: 'none', accessories: 'none' }
     },
     player2: {
       label: 'PLAYER 2 · PINK MOHAWK',
@@ -399,7 +401,7 @@
       palette: 'y2k_chrome_pink', colors: { accent: '#FF2A85' },
       skinColor: '#C98A68', hairColor: '#FF2A85', hairStyle: 'tokyo_spiky',
       wardrobe: { tops: 'asym_cutout_top', bottoms: 'tech_shorts_leggings', shoes: 'knee_high_buckles',
-                  hats: 'none', shades: 'cyber_mono_visor', accessories: 'led_glow_cuffs' }
+                  hats: 'none', shades: 'none', accessories: 'none' }
     },
     player3: {
       label: 'PLAYER 3 · GREEN TWIN BUNS',
@@ -407,7 +409,7 @@
       palette: 'harajuku_acid', colors: {},
       skinColor: '#A86B4C', hairColor: '#23D5AB', hairStyle: 'cyber_twin_buns',
       wardrobe: { tops: 'tokyo_oversized_hoodie', bottoms: 'wide_cargo_straps', shoes: 'y2k_chunky_sneakers',
-                  hats: 'none', shades: 'none', accessories: 'choker_padlock' }
+                  hats: 'none', shades: 'none', accessories: 'none' }
     },
     player4: {
       label: 'PLAYER 4 · YELLOW PHONES',
@@ -415,7 +417,7 @@
       palette: 'berlin_industrial', colors: { accent: '#FEE440', metal: '#FEE440' },
       skinColor: '#5E3524', hairColor: '#1C1B22', hairStyle: 'buzz_fade',
       wardrobe: { tops: 'cyber_tactical_vest', bottoms: 'wide_cargo_straps', shoes: 'platform_combat_boots',
-                  hats: 'tech_headband_phones', shades: 'cyber_mono_visor', accessories: 'crossbody_chest_rig' }
+                  hats: 'none', shades: 'none', accessories: 'none' }
     }
   };
 
