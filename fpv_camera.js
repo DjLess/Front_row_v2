@@ -616,17 +616,20 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
 
     /* ===== Entidades (billboards) ordenadas lejos -> cerca ===== */
     const list = [];
-    const rMin = Math.max(Math.ceil(y0), Math.floor(ey - CONFIG.viewDistance)), rMax = Math.min(v.TOTAL_ROWS - 1, Math.ceil(ey + CONFIG.viewDistance));
+    // Solo se dibuja lo que el render normal del juego también dibuja (misma ventana de filas visibles)
+    const vis = b.visibleRows();
+    const rMin = Math.max(Math.ceil(y0), Math.floor(ey - CONFIG.viewDistance), vis.start), rMax = Math.min(v.TOTAL_ROWS - 1, Math.ceil(ey + CONFIG.viewDistance), vis.end);
+    const fadeOf = r => clamp((r - vis.start + 1) / 3, 0, 1);
     for (let r = rMin; r <= rMax; r++) {
       for (let c = 0; c < COLS; c++) {
         if (c === v.col && r === v.row) continue;
         const type = b.npcAt(c, r);
-        if (type) list.push({ kind: 'npc', type, c, r, x: c + 0.5, y: r + 0.5 });
+        if (type) list.push({ kind: 'npc', type, c, r, x: c + 0.5, y: r + 0.5, fade: fadeOf(r) });
       }
-      if (r % 4 === 1) for (const tx of [-0.55, COLS + 0.55]) list.push({ kind: 'tower', c: r, r, x: tx, y: r + 0.5 });
+      if (r % 4 === 1) for (const tx of [-0.55, COLS + 0.55]) list.push({ kind: 'tower', c: r, r, x: tx, y: r + 0.5, fade: fadeOf(r) });
     }
-    b.subwoofers().forEach(s => { if (s.row + 0.5 >= y0) list.push({ kind: 'sub', c: s.col, r: s.row, x: s.col + 0.5, y: s.row + 0.5, pulse: s.pulse || 0 }); });
-    b.items().forEach(it => { if (it.row + 0.5 >= y0) list.push(Object.assign({ kind: 'item', x: it.col + 0.5, y: it.row + 0.5 }, it)); });
+    b.subwoofers().forEach(s => { if (s.row + 0.5 >= y0 && s.row >= vis.start && s.row <= vis.end) list.push({ kind: 'sub', c: s.col, r: s.row, x: s.col + 0.5, y: s.row + 0.5, pulse: s.pulse || 0, fade: fadeOf(s.row) }); });
+    b.items().forEach(it => { if (it.row + 0.5 >= y0 && it.row >= vis.start && it.row <= vis.end) list.push(Object.assign({ kind: 'item', x: it.col + 0.5, y: it.row + 0.5, fade: fadeOf(it.row) }, it)); });
 
     const cam = { X: 0, Y: 0, D: 0 }, sp = { x: 0, y: 0 };
     list.forEach(o => { toCam(o.x, o.y, 0, cam); o.D = cam.D; });
@@ -640,14 +643,15 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
       const u = F / cam.D;
       if (sp.x < -u * 2 || sp.x > W + u * 2) continue;
       const t = fog(Math.hypot(o.x - ex, o.y - ey));
+      const fd = o.fade === undefined ? 1 : o.fade;
       ctx.save();
       if (o.kind === 'npc') {
         const size = u * 1.9;
-        ctx.globalAlpha = clamp(1 - t * 0.6, 0.3, 1) * clamp((o.D - 0.45) / 0.5, 0, 1);
+        ctx.globalAlpha = clamp(1 - t * 0.6, 0.3, 1) * clamp((o.D - 0.45) / 0.5, 0, 1) * fd;
         b.drawNpc(o.type, sp.x, sp.y - size * 0.37, size, o.c, o.r, viewDir, u);
       } else if (o.kind === 'tower') {
         const w = u * 0.5, h = u * 1.6;
-        ctx.globalAlpha = clamp(1 - t * 0.6, 0.3, 1);
+        ctx.globalAlpha = clamp(1 - t * 0.6, 0.3, 1) * fd;
         ctx.fillStyle = '#0b0d12'; ctx.strokeStyle = '#2b3342'; ctx.lineWidth = Math.max(1, u * 0.03);
         ctx.fillRect(sp.x - w / 2, sp.y - h, w, h); ctx.strokeRect(sp.x - w / 2, sp.y - h, w, h);
         ctx.fillStyle = rgb(pri, 0.9); ctx.fillRect(sp.x - w * 0.3, sp.y - h * 0.78, w * 0.6, h * 0.06);
@@ -655,7 +659,7 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
         ctx.beginPath(); ctx.arc(sp.x, sp.y - h - u * 0.05, Math.max(1.5, u * 0.12), 0, Math.PI * 2); ctx.fill();
       } else if (o.kind === 'sub') {
         const w = u * 0.95, h = u * 1.7;
-        ctx.globalAlpha = clamp(1 - t * 0.6, 0.25, 1);
+        ctx.globalAlpha = clamp(1 - t * 0.6, 0.25, 1) * fd;
         ctx.fillStyle = '#0f1116'; ctx.strokeStyle = rgb(pri, 0.9); ctx.lineWidth = Math.max(1, u * 0.04);
         ctx.fillRect(sp.x - w / 2, sp.y - h, w, h); ctx.strokeRect(sp.x - w / 2, sp.y - h, w, h);
         for (const yy of [sp.y - h * 0.28, sp.y - h * 0.7]) {
@@ -665,7 +669,7 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
       } else if (o.kind === 'item') {
         const bob = Math.sin(now * 0.008 + o.c * 1.7) * u * 0.06;
         const hy2 = sp.y - u * 0.55 + bob;
-        ctx.globalAlpha = clamp(1 - t * 0.6, 0.3, 1);
+        ctx.globalAlpha = clamp(1 - t * 0.6, 0.3, 1) * fd;
         ctx.beginPath(); ctx.ellipse(sp.x, sp.y, u * 0.28, u * 0.08, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill();
         if (o.item === 'vinyl') {
           ctx.beginPath(); ctx.arc(sp.x, hy2, u * 0.3, 0, Math.PI * 2); ctx.fillStyle = '#14141f'; ctx.fill();

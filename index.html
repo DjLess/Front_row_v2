@@ -6499,6 +6499,7 @@ try { if (!SPRITES.drawNpc(type, x, y, size, npcVariant(c, r), dir)) drawFallbac
 finally { cellW = cw; cellH = ch; }
 },
 drawWater(x, y, h) { drawWaterBottle(ctx, x, y, h); },
+visibleRows() { const cfg = getActiveCamParams(); return { start: Math.max(0, Math.floor(cameraRow - cfg.visibleDepthRows) - 1), end: Math.min(TOTAL_ROWS - 1, Math.ceil(cameraRow + 2)) }; },
 texInfo() { const cfg = getActiveCamParams(), hz = viewH * cfg.horizonYRatio, zp = P(player.visualX + 0.5, player.visualY + 0.5).y, z = Math.max(1, Math.min(2, +camPrefs.zoom || 1)); return { horizonY: zp + (hz - zp) * z }; }
 };
 renderStartMenuUI();
