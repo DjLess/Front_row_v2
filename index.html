@@ -6481,6 +6481,7 @@ beatPulse: Math.pow(1 - ph, 3) };
 tileType(c, r) { const t = specialTiles.get(tileKey(c, r)); return t ? t.type : null; },
 moshCells() { const m = new Map(); moshPits.forEach(p => { const rad = p.expanded ? 1 : 0; for (let dc = -rad; dc <= rad; dc++) for (let dr = -rad; dr <= rad; dr++) m.set((p.col + dc) + ',' + (p.row + dr), true); }); return m; },
 npcAt(c, r) {
+if (c < 0 || c >= COLS || r < GOAL_ROW || r > START_ROW + 1) return null; // fuera de la pista (escenario / entrada): el juego las marca 'bloqueadas' pero no hay NPC
 const lists = [['festivalDancers', festivalDancers], ['quietNpcs', quietNpcs], ['fanDancers', fanDancers], ['drinkNpcs', drinkNpcs], ['guards', guards], ['spaceSnatchers', spaceSnatchers], ['mirrorNpcs', mirrorNpcs], ['singerNpcs', singerNpcs], ['cameraNpcs', cameraNpcs], ['totemHolders', totemHolders], ['poiSpinners', poiSpinners]];
 for (const [k, arr] of lists) if (arr.some(n => n.col === c && n.row === r)) return k;
 if (subwoofers.some(s => s.col === c && s.row === r)) return null;

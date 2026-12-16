@@ -392,9 +392,11 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     const outdoor = !!OUTDOOR_RENDERERS[st.renderer];
     const hallL = -2.4, hallR = COLS + 2.4, EAVE = 5.7, RIDGE = 7.25, MEZZ = 2.75;
     const STAGE_DIST = 24;
-    const y0 = Math.max(0, ey - STAGE_DIST);                    // plano del escenario (siempre a la vista)
+    const y0 = Math.max(v.GOAL_ROW, ey - STAGE_DIST);          // borde frontal de la tarima (la línea naranja cuando estás cerca)
     const rowNear = Math.min(v.TOTAL_ROWS, Math.ceil(ey + 26));
     const r0 = Math.floor(y0);
+    const rH = Math.floor(y0 - 4);                               // la nave llega hasta el fondo de la tarima
+    const DH = 1.1;                                              // altura de la tarima
     const hy = cy + Math.tan(FPV.pitch) * F;                     // horizonte en pantalla
 
     ctx.save();
@@ -437,7 +439,7 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     }
 
     /* ===== Nave: paredes, techo a dos aguas, pasillos laterales ===== */
-    for (let r = r0; r < rowNear; r++) {
+    for (let r = rH; r < rowNear; r++) {
       const d = Math.hypot(xC - ex, r + 0.5 - ey);
       const t = fog(d);
       if (!outdoor) {
@@ -500,10 +502,10 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
 
     /* ===== Cerchas, columnas y mezzanine (nave industrial) ===== */
     if (!outdoor) {
-      const firstBay = Math.floor(r0 / 6) * 6;
+      const firstBay = Math.floor(rH / 6) * 6;
       ctx.lineCap = 'round';
       for (let r = firstBay; r <= rowNear; r += 6) {
-        if (r < y0) continue;
+        if (r < y0 - 4) continue;
         const dd = Math.hypot(xC - ex, r - ey), t = fog(dd), sc = Math.max(1, F / Math.max(dd, 1) * 0.14);
         ctx.strokeStyle = rgb(mix([36, 44, 60], fogC, t)); ctx.lineWidth = sc;
         seg(ctx, -2.15, r, 0, -2.15, r, EAVE); seg(ctx, COLS + 2.15, r, 0, COLS + 2.15, r, EAVE);
@@ -522,19 +524,36 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
       }
       // pasamanos del mezzanine
       ctx.strokeStyle = 'rgba(70,84,110,0.8)'; ctx.lineWidth = 2;
-      for (const xx of [-2.15, COLS + 2.15]) for (let r = r0; r < rowNear; r += 3) seg(ctx, xx, r, MEZZ, xx, Math.min(r + 3, rowNear), MEZZ);
+      for (const xx of [-2.15, COLS + 2.15]) for (let r = rH; r < rowNear; r += 3) seg(ctx, xx, r, MEZZ, xx, Math.min(r + 3, rowNear), MEZZ);
     }
 
-    /* ===== Escenario monumental (siempre visible) ===== */
+    /* ===== Tarima / escenario monumental (siempre visible) ===== */
     {
-      const yb = y0 - 3, wS = 9, dd = Math.max(1, ey - y0), t = clamp(fog(dd) * 0.5, 0, 0.45);
-      const dark = [8, 10, 16];
-      // cubierta y frente de la tarima
-      if (polyPath(ctx, [[xC - wS, yb, 0.57], [xC + wS, yb, 0.57], [xC + wS, y0, 0.57], [xC - wS, y0, 0.57]])) { ctx.fillStyle = rgb(mix(mix(bg, sec, 0.22), fogC, t)); ctx.fill(); }
-      if (polyPath(ctx, [[xC - wS, y0, 0], [xC + wS, y0, 0], [xC + wS, y0, 0.57], [xC - wS, y0, 0.57]])) { ctx.fillStyle = rgb(mix([9, 11, 16], fogC, t)); ctx.fill(); }
-      ctx.strokeStyle = rgb(pri, 0.95); ctx.lineWidth = 2.5; seg(ctx, xC - wS, y0, 0.57, xC + wS, y0, 0.57);
-      // pantalla LED gigante
-      if (polyPath(ctx, [[xC - 8, yb, 0.9], [xC + 8, yb, 0.9], [xC + 8, yb, 6.4], [xC - 8, yb, 6.4]])) {
+      const yb = y0 - 4, dd = Math.max(1, ey - y0), t = clamp(fog(dd) * 0.5, 0, 0.45);
+      const dark = [8, 10, 16], hl = hallL, hr = hallR;
+      // cubierta de la tarima: casillas LED que laten con el ritmo
+      for (let r = 0; r < 4; r++) {
+        for (let c = Math.ceil(hl); c < Math.floor(hr); c++) {
+          if (!polyPath(ctx, [[c, yb + r, DH], [c + 1, yb + r, DH], [c + 1, yb + r + 1, DH], [c, yb + r + 1, DH]])) continue;
+          const chk = ((c + r) & 1) === 0;
+          let base = mix(mix(bg, sec, 0.20), [255, 255, 255], pulse * (chk ? 0.10 : 0.04));
+          ctx.fillStyle = rgb(mix(chk ? mix(base, pri, 0.08) : base, fogC, t)); ctx.fill();
+          ctx.strokeStyle = rgb(mix(pri, fogC, t), 0.28); ctx.lineWidth = 1; ctx.stroke();
+        }
+      }
+      // frente de la tarima + tira LED del borde
+      if (polyPath(ctx, [[hl, y0, 0], [hr, y0, 0], [hr, y0, DH], [hl, y0, DH]])) { ctx.fillStyle = rgb(mix([9, 11, 16], fogC, t)); ctx.fill(); }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = rgb(pri, 0.25 + pulse * 0.2); ctx.lineWidth = 8; seg(ctx, hl, y0, DH, hr, y0, DH);
+      ctx.strokeStyle = rgb(pri, 0.95); ctx.lineWidth = 2.5; seg(ctx, hl, y0, DH, hr, y0, DH);
+      for (let c = Math.ceil(hl) + 1; c < hr; c += 2) { ctx.strokeStyle = rgb(PAL[c & 3], 0.55 + pulse * 0.35); ctx.lineWidth = 2; seg(ctx, c, y0, 0.15, c, y0, DH - 0.12); }
+      // líneas de luz sobre la cubierta
+      ctx.lineWidth = 2;
+      for (let k = 0; k < 4; k++) { ctx.strokeStyle = rgb(PAL[k % 3], 0.4 + pulse * 0.3); const xx = xC - 4.5 + k * 3; seg(ctx, xx, y0 - 0.2, DH + 0.02, xx, yb + 0.3, DH + 0.02); }
+      ctx.restore();
+      // pantalla LED gigante (al fondo, detrás de la tarima)
+      const ys = yb - 0.3, zs0 = DH + 0.25, zs1 = DH + 6.4;
+      if (polyPath(ctx, [[xC - 8, ys, zs0], [xC + 8, ys, zs0], [xC + 8, ys, zs1], [xC - 8, ys, zs1]])) {
         ctx.fillStyle = rgb(mix([4, 5, 9], fogC, t * 0.5)); ctx.fill();
         ctx.strokeStyle = rgb(mix(pri, [255, 255, 255], 0.15), 0.95); ctx.lineWidth = 3; ctx.stroke();
       }
@@ -542,28 +561,40 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
       for (let k = 0; k < 24; k++) {                              // ecualizador
         const hh = 0.5 + 4.6 * Math.abs(Math.sin(now * 0.0045 + k * 0.7)) * (0.6 + pulse * 0.5);
         const x1 = xC - 7.6 + k * (15.2 / 24), x2 = x1 + 15.2 / 24 * 0.72;
-        if (polyPath(ctx, [[x1, yb, 1.0], [x2, yb, 1.0], [x2, yb, 1.0 + hh], [x1, yb, 1.0 + hh]])) { ctx.fillStyle = rgb(PAL[k % 3], 0.55 + pulse * 0.25); ctx.fill(); }
+        if (polyPath(ctx, [[x1, ys, zs0 + 0.1], [x2, ys, zs0 + 0.1], [x2, ys, zs0 + 0.1 + hh], [x1, ys, zs0 + 0.1 + hh]])) { ctx.fillStyle = rgb(PAL[k % 3], 0.55 + pulse * 0.25); ctx.fill(); }
       }
-      // resplandor de la pantalla sobre la sala
-      const sp0 = projPt(xC, yb, 3.6);
-      if (sp0) {
+      const sp0 = projPt(xC, ys, DH + 3.6);
+      if (sp0) {                                                  // resplandor de la pantalla sobre el público
         const gr = ctx.createRadialGradient(sp0.x, sp0.y, 0, sp0.x, sp0.y, F * 1.4 / sp0.D * 8);
         gr.addColorStop(0, rgb(pri, 0.22 + pulse * 0.18)); gr.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
       }
       ctx.restore();
-      // torres laterales de LED
+      // torres laterales de LED (más allá del fondo de la nave)
       for (const sx of [xC - 9.8, xC + 9.8]) {
-        if (polyPath(ctx, [[sx - 0.7, yb + 0.5, 0], [sx + 0.7, yb + 0.5, 0], [sx + 0.7, yb + 0.5, 7.6], [sx - 0.7, yb + 0.5, 7.6]])) { ctx.fillStyle = rgb(mix(dark, fogC, t)); ctx.fill(); }
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgb(sec, 0.85); ctx.lineWidth = 3; seg(ctx, sx, yb + 0.45, 0.8, sx, yb + 0.45, 7.4); ctx.restore();
+        if (polyPath(ctx, [[sx - 0.7, ys - 0.3, 0], [sx + 0.7, ys - 0.3, 0], [sx + 0.7, ys - 0.3, 7.8], [sx - 0.7, ys - 0.3, 7.8]])) { ctx.fillStyle = rgb(mix(dark, fogC, t)); ctx.fill(); }
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgb(sec, 0.85); ctx.lineWidth = 3; seg(ctx, sx, ys - 0.35, 0.8, sx, ys - 0.35, 7.6); ctx.restore();
       }
       // truss superior con focos
-      ctx.strokeStyle = rgb(mix([40, 48, 64], fogC, t)); ctx.lineWidth = 4; seg(ctx, xC - 9.8, y0 - 1.2, 7.2, xC + 9.8, y0 - 1.2, 7.2); seg(ctx, xC - 9.8, y0 - 1.2, 6.5, xC + 9.8, y0 - 1.2, 6.5);
-      // cabina DJ y bocinas
-      if (polyPath(ctx, [[xC - 2.2, yb + 1.3, 0.57], [xC + 2.2, yb + 1.3, 0.57], [xC + 2.2, yb + 1.3, 1.75], [xC - 2.2, yb + 1.3, 1.75]])) {
+      ctx.strokeStyle = rgb(mix([40, 48, 64], fogC, t)); ctx.lineWidth = 4;
+      seg(ctx, xC - 9.8, y0 - 2, 7.0, xC + 9.8, y0 - 2, 7.0); seg(ctx, xC - 9.8, y0 - 2, 6.4, xC + 9.8, y0 - 2, 6.4);
+      // cabina DJ, bocinas y monitores de escenario sobre la tarima
+      if (polyPath(ctx, [[xC - 2.2, y0 - 2.7, DH], [xC + 2.2, y0 - 2.7, DH], [xC + 2.2, y0 - 2.7, DH + 1.2], [xC - 2.2, y0 - 2.7, DH + 1.2]])) {
         ctx.fillStyle = rgb(mix([22, 27, 38], fogC, t)); ctx.fill(); ctx.strokeStyle = rgb(pri, 0.95); ctx.lineWidth = 2; ctx.stroke();
       }
-      for (const sx of [xC - 5.4, xC + 5.4]) if (polyPath(ctx, [[sx - 0.9, yb + 1.8, 0.57], [sx + 0.9, yb + 1.8, 0.57], [sx + 0.9, yb + 1.8, 2.7], [sx - 0.9, yb + 1.8, 2.7]])) { ctx.fillStyle = rgb(mix([12, 14, 20], fogC, t)); ctx.fill(); ctx.strokeStyle = rgb(pri, 0.5); ctx.lineWidth = 1.5; ctx.stroke(); }
+      for (const sx of [xC - 5.4, xC + 5.4]) if (polyPath(ctx, [[sx - 0.9, y0 - 2.2, DH], [sx + 0.9, y0 - 2.2, DH], [sx + 0.9, y0 - 2.2, DH + 2.2], [sx - 0.9, y0 - 2.2, DH + 2.2]])) { ctx.fillStyle = rgb(mix([12, 14, 20], fogC, t)); ctx.fill(); ctx.strokeStyle = rgb(pri, 0.5); ctx.lineWidth = 1.5; ctx.stroke(); }
+      for (const mx of [xC - 3.4, xC - 1.1, xC + 1.1, xC + 3.4]) {   // monitores (cuñas)
+        if (polyPath(ctx, [[mx - 0.45, y0 - 0.7, DH], [mx + 0.45, y0 - 0.7, DH], [mx + 0.35, y0 - 0.7, DH + 0.5], [mx - 0.35, y0 - 0.7, DH + 0.5]])) { ctx.fillStyle = rgb(mix([10, 12, 18], fogC, t)); ctx.fill(); ctx.strokeStyle = rgb(pri, 0.6); ctx.lineWidth = 1; ctx.stroke(); }
+      }
+      // baranda de seguridad frente a la tarima (el límite del Front Row)
+      if (ey - y0 < 12) {
+        const yr = y0 + 0.1, tb = clamp(fog(Math.max(0.5, ey - yr)) * 0.5, 0, 0.4);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = rgb(mix([150, 160, 178], fogC, tb)); ctx.lineWidth = Math.max(2, F / Math.max(0.6, ey - yr) * 0.045);
+        seg(ctx, hl + 0.2, yr, 1.0, hr - 0.2, yr, 1.0);
+        ctx.strokeStyle = rgb(mix([70, 78, 92], fogC, tb)); ctx.lineWidth = Math.max(1.5, F / Math.max(0.6, ey - yr) * 0.03);
+        for (let c = Math.ceil(hl) ; c <= Math.floor(hr); c++) seg(ctx, c, yr, 0, c, yr, 1.0);
+      }
     }
 
     /* ===== Luces: haces del escenario, focos de techo, láseres y tiras LED (aditivo) ===== */
@@ -571,8 +602,8 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     for (let i = 0; i < 8; i++) {                                 // haces móviles del truss
       const sx = xC - 8.8 + i * (17.6 / 7), sw = Math.sin(now * 0.0008 + i * 1.15), col = PAL[i % 5];
       const tx = xC + sw * 8, ty = y0 + 4 + (i % 4) * 4.5;
-      beam(ctx, sx, y0 - 1.2, 6.4, tx, ty, 0, col, 0.08, 1.4, 0.10 + pulse * 0.08);
-      beam(ctx, sx, y0 - 1.2, 6.4, tx, ty, 0, col, 0.03, 0.35, 0.22 + pulse * 0.14);
+      beam(ctx, sx, y0 - 2, 6.4, tx, ty, 0, col, 0.08, 1.4, 0.10 + pulse * 0.08);
+      beam(ctx, sx, y0 - 2, 6.4, tx, ty, 0, col, 0.03, 0.35, 0.22 + pulse * 0.14);
       if (polyPath(ctx, [[tx - 1.5, ty - 0.5, 0.02], [tx + 1.5, ty - 0.5, 0.02], [tx + 1.5, ty + 0.5, 0.02], [tx - 1.5, ty + 0.5, 0.02]])) { ctx.fillStyle = rgb(col, 0.16 + pulse * 0.12); ctx.fill(); }
     }
     for (let r = Math.max(Math.floor(y0 / 3) * 3, 0); r <= rowNear; r += 3) {   // focos de techo a lo largo de la nave
@@ -597,7 +628,7 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
       for (const [sx2, sz, ci] of strips) {
         for (const [lw, al] of [[6, 0.1], [2, 0.7]]) {
           ctx.strokeStyle = rgb(PAL[ci], al * (0.7 + pulse * 0.3)); ctx.lineWidth = lw;
-          for (let r = r0; r < rowNear; r += 2) seg(ctx, sx2, r, sz, sx2, Math.min(r + 2, rowNear), sz);
+          for (let r = rH; r < rowNear; r += 2) seg(ctx, sx2, r, sz, sx2, Math.min(r + 2, rowNear), sz);
         }
       }
     }
@@ -626,7 +657,7 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
         const type = b.npcAt(c, r);
         if (type) list.push({ kind: 'npc', type, c, r, x: c + 0.5, y: r + 0.5, fade: fadeOf(r) });
       }
-      if (r % 4 === 1) for (const tx of [-0.55, COLS + 0.55]) list.push({ kind: 'tower', c: r, r, x: tx, y: r + 0.5, fade: fadeOf(r) });
+      if (r >= v.GOAL_ROW && r % 4 === 1) for (const tx of [-0.55, COLS + 0.55]) list.push({ kind: 'tower', c: r, r, x: tx, y: r + 0.5, fade: fadeOf(r) });
     }
     b.subwoofers().forEach(s => { if (s.row + 0.5 >= y0 && s.row >= vis.start && s.row <= vis.end) list.push({ kind: 'sub', c: s.col, r: s.row, x: s.col + 0.5, y: s.row + 0.5, pulse: s.pulse || 0, fade: fadeOf(s.row) }); });
     b.items().forEach(it => { if (it.row + 0.5 >= y0 && it.row >= vis.start && it.row <= vis.end) list.push(Object.assign({ kind: 'item', x: it.col + 0.5, y: it.row + 0.5, fade: fadeOf(it.row) }, it)); });
