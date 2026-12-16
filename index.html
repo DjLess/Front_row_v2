@@ -4325,7 +4325,7 @@ cameraNpcs.push({ col: c, row: r, dir: c < 3 ? 1 : -1 });
 if (npcConfig.totemHolders.enabled && r % npcConfig.totemHolders.params.everyRows.value === 5 && r < START_ROW - 5) {
 totemHolders.push({ col: isSafe(3, r) ? 0 : 3, row: r, color: raverColors[r % raverColors.length] });
 }
-if (npcConfig.poiSpinners.enabled && r % npcConfig.poiSpinners.params.everyRows.value === 3 && r < START_ROW - 3) {
+if (npcConfig.poiSpinners.enabled && r % npcConfig.poiSpinners.params.everyRows.value === (4 % npcConfig.poiSpinners.params.everyRows.value) && r < START_ROW - 3) {
 poiSpinners.push({ col: isSafe(1, r) ? 5 : 1, row: r, angle: Math.random() * Math.PI * 2, wide: false });
 }
 if (npcConfig.spaceSnatchers.enabled && r % npcConfig.spaceSnatchers.params.everyRows.value === 5 && r < START_ROW - 3) {
@@ -4339,7 +4339,7 @@ if (npcConfig.backToBackDuos.enabled && r % npcConfig.backToBackDuos.params.ever
 const left = isSafe(1, r) ? 3 : 1;
 backToBackDuos.push({ row: r, colA: left, colB: left + 1, visualA: left, visualB: left + 1, flipped: false });
 }
-if (npcConfig.bucketCrews.enabled && r % npcConfig.bucketCrews.params.everyRows.value === 10 && r < START_ROW - 5) {
+if (npcConfig.bucketCrews.enabled && r % npcConfig.bucketCrews.params.everyRows.value === (npcConfig.bucketCrews.params.everyRows.value > 10 ? 10 : 6 % npcConfig.bucketCrews.params.everyRows.value) && r < START_ROW - 5) {
 const start = isSafe(2, r) ? 3 : 1;
 bucketCrews.push({ row: r, startCol: Math.min(COLS - 3, start), bounce: 0 });
 }

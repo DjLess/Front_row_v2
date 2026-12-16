@@ -600,6 +600,41 @@ const ZONES = [
 
 ];
 
+/* ---------------------------------------------------------------------
+   POBLACIÓN GLOBAL — se aplica a TODOS los niveles (menos los de boss)
+   Estos valores SOBRESCRIBEN lo que cada nivel ponga para esos NPC.
+   La dificultad ahora se controla con QUÉ NPC están activos en cada nivel
+   (y con npcScale para los NPC que no aparecen en esta tabla).
+   Para cambiar algo, edita solo esta tabla.
+   La vía posible hacia la meta la garantiza el juego (casillas seguras).
+   --------------------------------------------------------------------- */
+const CROWD_POPULATION = {
+  festivalDancers: { density: 85 },   // Dancing ravers: 85 %
+  quietNpcs:       { density: 55 },   // Quiet on phone: 55 %
+  danceCouples:    { everyRows: 5 },  // Spinning couples
+  fanDancers:      { everyRows: 5 },  // Fan raver
+  totemHolders:    { everyRows: 10 }, // Totem holder
+  cameraNpcs:      { everyRows: 8 },  // Camera NPC
+  poiSpinners:     { everyRows: 5 },  // Glowstick / LED poi
+  backToBackDuos:  { everyRows: 6 },  // Back to back duo
+  bucketCrews:     { everyRows: 8 },  // Bucket hat crew
+  mirrorNpcs:      { everyRows: 6 }   // Mirror raver
+};
+
+/* Mezcla la tabla anterior con los NPC activos de un nivel (no activa ni desactiva ninguno). */
+function applyCrowdPopulation(npcs) {
+  const out = {};
+  Object.keys(npcs || {}).forEach(k => {
+    const spec = npcs[k], pop = CROWD_POPULATION[k];
+    if (!spec) return;
+    out[k] = pop ? Object.assign({}, (typeof spec === 'object' ? spec : {}), pop) : spec;
+  });
+  return out;
+}
+ZONES.forEach(z => z.levels.forEach(lv => {
+  if (lv.npcs && !lv.isBoss) lv.npcs = applyCrowdPopulation(lv.npcs);
+}));
+
 
 function STAGES_BUILDER() {
 /* =====================================================================
