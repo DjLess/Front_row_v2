@@ -19,6 +19,13 @@
                                    (los presets player1-4 salen SIN gorro/gafas/accesorios,
                                     así que lo único que se ve es este accesorio)
    colors                        → (opcional) color del lente de las gafas; solo afecta a las gafas
+   screenTint                    → (opcional) tinte de pantalla mientras el accesorio está equipado:
+                                   { color, color2?, alpha, mode, vignette }
+                                   color/color2 = color del tinte (con color2 es un degradado diagonal)
+                                   alpha        = intensidad (screen: ~0.10-0.14 · soft-light: ~0.25-0.35 · overlay: ~0.15)
+                                   mode         = modo de mezcla del canvas ('overlay', 'soft-light', 'multiply'...)
+                                   vignette     = oscurece/tiñe los bordes (0 = sin viñeta)
+                                   Por ahora solo Golden Shades y Neon Shades lo usan (prueba).
 
    EFECTOS DISPONIBLES (los lee index.html con accFx('clave'))
    beatTolerance    → +X a la ventana de acierto del ritmo (0.07 = +7 % del beat)
@@ -50,12 +57,14 @@
       desc: 'SHIELD: absorbs 3 hits.',
       short: 'SHIELD x3', tag: 'SHIELD',
       effects: {},
-      wardrobe: { shades: 'y2k_wraparound' }, colors: { lens: '#facc15' } },
+      wardrobe: { shades: 'y2k_wraparound' }, colors: { lens: '#facc15' },
+      screenTint: { color: '#d99a00', alpha: 0.12, mode: 'screen', vignette: 0.22 } },
     { id: 'shades_3', name: 'Neon Shades', emoji: '🕶️', price: 80, shield: 4, color: '#e879f9',
       desc: 'SHIELD: absorbs 4 hits.',
       short: 'SHIELD x4', tag: 'SHIELD',
       effects: {},
-      wardrobe: { shades: 'tinted_rimless_pink_cyan' }, colors: { lens: '#e879f9' } },
+      wardrobe: { shades: 'tinted_rimless_pink_cyan' }, colors: { lens: '#e879f9' },
+      screenTint: { color: '#e879f9', color2: '#22d3ee', alpha: 0.30, mode: 'soft-light', vignette: 0.20 } },
 
     // ---- Nuevos ------------------------------------------------------------------------
     { id: 'studio_headphones', name: 'Studio Headphones', emoji: '🎧', price: 60, shield: 0, color: '#fee440',
@@ -94,6 +103,9 @@
       effects: { offBeatReduction: 0.5 },
       wardrobe: { hats: 'fur_rave_hood' } }
   ];
+
+  // Escudos sobre el personaje: un emoji por golpe que puede absorber (los gastados se ven apagados).
+  const SHIELD_DISPLAY = { emoji: '🛡️', lostAlpha: 0.25 };
 
   const byId = {};
   ACCESSORY_DEFS.forEach((d) => { byId[d.id] = d; });
@@ -167,6 +179,7 @@
   window.AccessorySystem = {
     defs: ACCESSORY_DEFS,
     byId: byId,
+    shieldDisplay: SHIELD_DISPLAY,
     fx: fx,
     syncVisual: syncVisual
   };

@@ -2382,7 +2382,52 @@ const NPC_PAL25 = [
 let _seed = 0;
 function worldTag(x, y, text, color) { ctx.save(); ctx.font = `900 ${Math.max(8, Math.round(cellW * 0.19))}px system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = color; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.fillText(text, x, y - cellW * 1.2); ctx.restore(); }
 // Símbolos de estado sobre el personaje (hidratación baja, intoxicación, consumibles activos...). Config en consumables.js
+// Escudos: un emoji 🛡️ por golpe que puede absorber el accesorio (los gastados se ven apagados). Devuelve el alto usado.
+function drawShieldRow(px, py, now) {
+const a = player.accessory;
+if (!a || !(a.maxShield > 0)) return 0;
+const D = (window.AccessorySystem && window.AccessorySystem.shieldDisplay) || { emoji: '🛡️', lostAlpha: 0.25 };
+const size = Math.max(13, cellW * 0.36), gap = size * 0.1;
+const total = a.maxShield * size + (a.maxShield - 1) * gap;
+const y = py - cellW * 1.2 - cellW * 0.3 - size * 0.5;
+ctx.save();
+ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+ctx.font = `${Math.round(size)}px system-ui`;
+for (let i = 0; i < a.maxShield; i++) {
+const x = px - total / 2 + size / 2 + i * (size + gap);
+const bob = Math.sin(now * 0.005 + i * 0.8) * size * 0.06;
+ctx.globalAlpha = i < a.shield ? 1 : D.lostAlpha;
+ctx.fillText(D.emoji, x, y + bob);
+}
+ctx.restore();
+return size + cellW * 0.08;
+}
+// Tinte de pantalla del accesorio equipado (solo si el accesorio define screenTint en accessories.js).
+function drawScreenTint(now) {
+if (!player.accessory) return;
+const info = ACCESSORIES.find(a => a.id === player.accessory.id);
+const t = info && info.screenTint;
+if (!t) return;
+const W = viewW, H = viewH;
+ctx.save();
+ctx.globalCompositeOperation = t.mode || 'overlay';
+let fill = t.color;
+if (t.color2) { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, t.color); g.addColorStop(1, t.color2); fill = g; }
+ctx.globalAlpha = Math.min(1, (t.alpha || 0.15) * (1 + Math.sin(now * 0.002) * 0.12));
+ctx.fillStyle = fill;
+ctx.fillRect(0, 0, W, H);
+if (t.vignette) {
+ctx.globalCompositeOperation = 'source-over';
+ctx.globalAlpha = t.vignette;
+const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, t.color);
+ctx.fillStyle = vg;
+ctx.fillRect(0, 0, W, H);
+}
+ctx.restore();
+}
 function drawStatusSymbols(px, py, now) {
+const shieldH = drawShieldRow(px, py, now);
 const C = window.ConsumableSystem;
 if (!C) return;
 pruneExpiredEffects(now);
@@ -2390,7 +2435,7 @@ const list = C.statusSymbols({ now, intoxication: player.intoxication, hydration
 if (!list.length) return;
 const size = Math.max(14, cellW * 0.42), gap = size * 0.18;
 const total = list.length * size + (list.length - 1) * gap;
-const y = py - cellW * 1.2 - cellW * 0.3 - size * 0.5;
+const y = py - cellW * 1.2 - cellW * 0.3 - size * 0.5 - shieldH;
 ctx.save();
 ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 list.forEach((sy, i) => {
@@ -6085,6 +6130,7 @@ ctx.save();
 if (screenShake > 0.2) { ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake); screenShake *= 0.85; }
 renderHubScene(now);
 ctx.restore();
+drawScreenTint(now);
 renderBeatBar(now);
 requestAnimationFrame(render);
 return;
@@ -6094,6 +6140,7 @@ ctx.save();
 if (screenShake > 0.2) { ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake); screenShake *= 0.85; }
 renderSecretRoom(now);
 ctx.restore();
+drawScreenTint(now);
 renderBeatBar(now);
 requestAnimationFrame(render);
 return;
@@ -6410,6 +6457,7 @@ ctx.fillStyle = 'rgba(192, 132, 252, 0.08)';
 ctx.fillRect(0, 0, W, H);
 }
 ctx.restore();
+drawScreenTint(now);
 renderBeatBar(now);
 requestAnimationFrame(render);
 }
