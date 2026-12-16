@@ -6168,6 +6168,7 @@ ctx.translate(wob, 0);
 const _camCfg = getActiveCamParams();
 { const _zp = P(player.visualX + 0.5, player.visualY + 0.5), _z = Math.max(1, Math.min(2, +camPrefs.zoom || 1)); ctx.translate(viewW / 2, _zp.y); ctx.scale(_z, _z); ctx.translate(-viewW / 2, -_zp.y); }
 drawStageBackground(now);
+if (window.FPV_CAM && FPV_CAM.active) FPV_CAM.captureBackdrop(canvas);
 const startVisRow = Math.max(0, Math.floor(cameraRow - _camCfg.visibleDepthRows) - 1);
 const endVisRow = Math.min(TOTAL_ROWS - 1, Math.ceil(cameraRow + 2));
 const psyVision = conFx('psyVision') > 0;
@@ -6451,7 +6452,7 @@ cellW = _cw0; cellH = _ch0;
 drawSwipeAimOverlay25(now);
 drawPlayerAndParticles(now, cameraRow);
 cellW = _cw0; cellH = _ch0;
-drawStageFront(now);
+if (window.FPV_CAM && FPV_CAM.wantFront()) FPV_CAM.isolateFront(ctx, canvas, () => drawStageFront(now)); else drawStageFront(now);
 { const vg = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.25, W / 2, H * 0.55, H * 0.8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
 if (psyVision) {
 ctx.fillStyle = 'rgba(192, 132, 252, 0.08)';
@@ -6474,7 +6475,7 @@ canUse() { return isPlaying && !isPaused && gameMode === 'level' && !roomState &
 view() {
 const ph = beatIntervalMs > 0 ? ((((performance.now() - lastBeatTime) % beatIntervalMs) + beatIntervalMs) % beatIntervalMs) / beatIntervalMs : 0;
 return { px: player.visualX + 0.5, py: player.visualY + 0.5, col: player.col, row: player.row, COLS, GOAL_ROW, TOTAL_ROWS,
-stage: { bg: stage.bg, primary: stage.primary, secondary: stage.secondary, accent: stage.accent || stage.primary },
+stage: { bg: stage.bg, primary: stage.primary, secondary: stage.secondary, accent: stage.accent || stage.primary, renderer: stage.renderer || '' },
 beatPulse: Math.pow(1 - ph, 3) };
 },
 tileType(c, r) { const t = specialTiles.get(tileKey(c, r)); return t ? t.type : null; },
@@ -6497,7 +6498,8 @@ const cw = cellW, ch = cellH; cellW = cellH = unit; _seed = (c * 7 + r * 3) | 0;
 try { if (!SPRITES.drawNpc(type, x, y, size, npcVariant(c, r), dir)) drawFallbackHuman(x, y + size * 0.1, '#ff9e00'); }
 finally { cellW = cw; cellH = ch; }
 },
-drawWater(x, y, h) { drawWaterBottle(ctx, x, y, h); }
+drawWater(x, y, h) { drawWaterBottle(ctx, x, y, h); },
+texInfo() { const cfg = getActiveCamParams(), hz = viewH * cfg.horizonYRatio, zp = P(player.visualX + 0.5, player.visualY + 0.5).y, z = Math.max(1, Math.min(2, +camPrefs.zoom || 1)); return { horizonY: zp + (hz - zp) * z }; }
 };
 renderStartMenuUI();
 renderSlotsAndHearts();
