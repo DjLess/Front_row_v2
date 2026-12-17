@@ -1,16 +1,16 @@
 /* =========================================================================
-   FPV_CAM — Cámara en primera persona (control táctil para el pulgar izquierdo)
+   FPV_CAM — Cámara en primera persona (overlay táctil en la mitad superior)
    -------------------------------------------------------------------------
-   · Un botón casi invisible en el HUD (zona del pulgar izquierdo).
-   · Mantenerlo presionado > 1 s activa la vista en primera persona desde el jugador.
-   · Mientras siga presionado la cámara queda activa; arrastrando ese mismo dedo
-     (o un segundo dedo sobre el área de juego) se apunta libremente en cualquier dirección.
+   · Un rectángulo invisible cubre la mitad superior de la pantalla y funciona como botón.
+   · Mientras se mantenga pulsado (sin temporizador) la vista en primera persona está activa;
+     arrastrando ese mismo dedo se apunta libremente en cualquier dirección.
    · Al soltar, vuelve la vista normal.
+   · La mitad inferior queda libre: el jugador se mueve con sus controles normales y el
+     sentido del movimiento NO depende de hacia dónde apunte la cámara.
    · Se habilita/deshabilita con un toggle en el menú (se guarda en localStorage).
 
-   Archivo NUEVO: no modifica sprites ni funciones existentes. Se conecta con el juego
-   mediante window.FPV_BRIDGE (definido en index.html) y una llamada FPV_CAM.draw(now)
-   al final del render del nivel.
+   No modifica sprites ni index.html. Se conecta con el juego mediante window.FPV_BRIDGE
+   (definido en index.html) y una llamada FPV_CAM.draw(now) al final del render del nivel.
 
    Ajustes rápidos: ver CONFIG más abajo.
    ========================================================================= */
@@ -18,7 +18,6 @@
   'use strict';
 
   const CONFIG = {
-    holdMs: 1000,            // tiempo de presión para activar
     useGameRender: true,     // proyectar el render real del juego (escenario y efectos 3D) al frente
     panelFov: 1.9,           // ancho del panel del juego (en múltiplos de la focal)
     lookSens: 0.0085,        // radianes por píxel arrastrado
@@ -28,10 +27,9 @@
     ceilingHeight: 5.6,
     viewDistance: 26,        // casillas visibles
     storageKey: 'rotc_fpv_enabled',
-    // Control en el HUD (casi invisible)
-    btnSize: 84,
-    btnIdleAlpha: 0.07,
-    btnChargeAlpha: 0.16
+    // Overlay invisible (mitad superior de la pantalla)
+    overlayHeightVh: 50,     // alto del overlay en % de la pantalla
+    overlayZ: 20             // z-index del overlay (súbelo si algo lo tapa; bájalo si tapa botones del HUD)
   };
 
   const FPV = {
@@ -62,27 +60,18 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   /* ------------------------------ UI (inyectada) ------------------------------ */
-  let btn = null, ring = null, menuBtn = null;
-  let holdTimer = 0, holdStart = 0, holdPointer = null, lastX = 0, lastY = 0;
-  let lookTouchId = null, lookTouchX = 0, lookTouchY = 0;
+  let btn = null, menuBtn = null;
+  let holdPointer = null, lastX = 0, lastY = 0;
 
   function injectStyle() {
     if (document.getElementById('fpvStyle')) return;
     const st = document.createElement('style');
     st.id = 'fpvStyle';
     st.textContent = `
-#fpvHold{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(22vh + env(safe-area-inset-bottom));
-width:${CONFIG.btnSize}px;height:${CONFIG.btnSize}px;border-radius:50%;z-index:31;display:none;
-pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
--webkit-tap-highlight-color:transparent;background:rgba(255,255,255,0.03);
-border:1.5px solid rgba(255,255,255,${CONFIG.btnIdleAlpha + 0.03});opacity:1;outline:none;padding:0;
-display:none;align-items:center;justify-content:center;color:#fff;font-size:26px;}
-#fpvHold .fpv-eye{opacity:${CONFIG.btnIdleAlpha + 0.04};pointer-events:none;filter:grayscale(1);}
-#fpvHold .fpv-ring{position:absolute;inset:-3px;border-radius:50%;pointer-events:none;opacity:0;
--webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);}
-#fpvHold.fpv-on{display:flex;}
-#fpvHold.fpv-charging .fpv-ring,#fpvHold.fpv-active .fpv-ring{opacity:${CONFIG.btnChargeAlpha};}
-#fpvHold.fpv-active{background:rgba(255,255,255,0.05);}
+#fpvHold{position:fixed;left:0;right:0;top:0;height:${CONFIG.overlayHeightVh}vh;z-index:${CONFIG.overlayZ};
+display:none;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+-webkit-tap-highlight-color:transparent;background:transparent;border:0;outline:none;padding:0;margin:0;border-radius:0;}
+#fpvHold.fpv-on{display:block;}
 #fpvToggleBtn.fpv-is-on{box-shadow:0 0 0 1.5px rgba(0,245,212,.55) inset;}
 `;
     document.head.appendChild(st);
@@ -90,13 +79,10 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
 
   function buildControl() {
     if (btn) return;
-    btn = document.createElement('button');
+    btn = document.createElement('div');
     btn.id = 'fpvHold';
-    btn.type = 'button';
     btn.setAttribute('data-hud-id', 'btn-fpv');
     btn.setAttribute('aria-label', 'First-person camera (hold)');
-    btn.innerHTML = '<span class="fpv-eye">👁</span><span class="fpv-ring"></span>';
-    ring = btn.querySelector('.fpv-ring');
     (document.getElementById('hud') || document.body).appendChild(btn);
 
     btn.addEventListener('contextmenu', e => e.preventDefault());
@@ -143,32 +129,17 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     if (!btn) return;
     const show = FPV.enabled && canUse();
     btn.classList.toggle('fpv-on', show);
-    if (!show && (FPV.active || FPV.charging)) deactivate();
+    if (!show && FPV.active) deactivate();
   }
 
-  /* ------------------------------ control del botón ------------------------------ */
-  function setRing(p) {
-    if (!ring) return;
-    const deg = Math.round(clamp(p, 0, 1) * 360);
-    ring.style.background = `conic-gradient(#fff ${deg}deg, rgba(255,255,255,0.25) ${deg}deg)`;
-  }
-
+  /* ------------------------------ control del overlay ------------------------------ */
   function onDown(e) {
     if (!FPV.enabled || !canUse() || holdPointer !== null) return;
     e.preventDefault();
     holdPointer = e.pointerId;
     try { btn.setPointerCapture(e.pointerId); } catch (err) {}
     lastX = e.clientX; lastY = e.clientY;
-    holdStart = performance.now();
-    FPV.charging = true;
-    btn.classList.add('fpv-charging');
-    setRing(0);
-    clearInterval(holdTimer);
-    holdTimer = setInterval(() => {
-      const p = (performance.now() - holdStart) / CONFIG.holdMs;
-      if (!FPV.active) setRing(p);
-      if (p >= 1 && !FPV.active) activate();
-    }, 30);
+    activate();
   }
 
   function onMove(e) {
@@ -189,20 +160,16 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     FPV.charging = false;
     FPV.yaw = 0;
     FPV.pitch = 0;
-    setRing(1);
-    btn.classList.add('fpv-active');
+    if (btn) btn.classList.add('fpv-active');
     try { if (navigator.vibrate) navigator.vibrate(14); } catch (e) {}
   }
 
   function deactivate() {
-    clearInterval(holdTimer);
-    holdTimer = 0;
     if (holdPointer !== null && btn) { try { btn.releasePointerCapture(holdPointer); } catch (e) {} }
     holdPointer = null;
-    lookTouchId = null;
     FPV.active = false;
     FPV.charging = false;
-    if (btn) { btn.classList.remove('fpv-active', 'fpv-charging'); setRing(0); }
+    if (btn) btn.classList.remove('fpv-active');
   }
   FPV.deactivate = deactivate;
 
@@ -211,29 +178,6 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     if (FPV.yaw > Math.PI) FPV.yaw -= Math.PI * 2;
     if (FPV.yaw < -Math.PI) FPV.yaw += Math.PI * 2;
     FPV.pitch = clamp(FPV.pitch - dy * CONFIG.lookSens, -CONFIG.pitchLimit, CONFIG.pitchLimit);
-  }
-
-  /* Mientras la cámara está activa, un segundo dedo sobre el área de juego también apunta
-     (y NO mueve al jugador). Se intercepta en fase de captura, antes de los handlers del juego. */
-  function installCanvasLook() {
-    const canvas = document.getElementById('gameCanvas');
-    if (!canvas) return;
-    const swallow = e => { if (FPV.active && e.target === canvas) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); return true; } return false; };
-    window.addEventListener('touchstart', e => {
-      if (!swallow(e)) return;
-      const t = e.changedTouches[0];
-      lookTouchId = t.identifier; lookTouchX = t.clientX; lookTouchY = t.clientY;
-    }, { capture: true, passive: false });
-    window.addEventListener('touchmove', e => {
-      if (!swallow(e)) return;
-      for (const t of e.changedTouches) {
-        if (t.identifier !== lookTouchId) continue;
-        look(t.clientX - lookTouchX, t.clientY - lookTouchY);
-        lookTouchX = t.clientX; lookTouchY = t.clientY;
-      }
-    }, { capture: true, passive: false });
-    window.addEventListener('touchend', e => { if (swallow(e)) lookTouchId = null; }, { capture: true, passive: false });
-    window.addEventListener('touchcancel', e => { if (swallow(e)) lookTouchId = null; }, { capture: true, passive: false });
   }
 
   /* ------------------------------ proyección 3D ------------------------------ */
@@ -739,7 +683,6 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     try { FPV.enabled = localStorage.getItem(CONFIG.storageKey) === '1'; } catch (e) { FPV.enabled = false; }
     buildControl();
     buildMenuToggle();
-    installCanvasLook();
     syncVisibility();
     setInterval(syncVisibility, 200);
     window.addEventListener('blur', deactivate);
