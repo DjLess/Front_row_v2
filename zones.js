@@ -637,8 +637,15 @@ const ZONES = [
      maxRounds    rondas máximas; si no se logra, la multitud deja pasar (anti-bloqueo)
      barrierBeats beats que dura la barrera cuando challenge:false
      reward       { score, perfectScore, vibe } premios al completar el desafío
+     mode         'bassWall' (por defecto) = MURO DE BAJO: olas que bajan desde el escenario;
+                  'lights'   = desafío anterior de casillas iluminadas (usa steps/required/cadence/missVibe)
+     wall         (solo bassWall) ajustes del muro; se pueden poner en la zona o en el nivel:
+                  finale: { wall: { waves, required, directedRatio, interval:[I,II,III], gaps:[..],
+                  speed:[..], pulseWarn:[..], dirs:4|8, hitVibe, maxRounds, assist, tunnel } }
+                  Ver FINALE_WALL_DEFAULTS y FINALE_WALL_PRESETS (dificultad por zona).
    ===================================================================== */
 const FINALE_DEFAULTS = {
+  mode: 'bassWall',
   freezeRows: 8,
   camSoft: 1.4,
   barrier: true,
@@ -652,6 +659,31 @@ const FINALE_DEFAULTS = {
   maxRounds: 3,
   barrierBeats: 8,
   reward: { score: 30, perfectScore: 20, vibe: 8 }
+};
+
+/* Ajustes del modo bassWall. Los arrays son [acto I, acto II, acto III]. */
+const FINALE_WALL_DEFAULTS = {
+  waves: 10,            // olas por ronda (acto I ≈30%, acto III ≈30%, el resto acto II)
+  required: 7,          // olas esquivadas para romper la barrera
+  directedRatio: 0.5,   // proporción de olas que son pulsos dirigidos (flecha); 0 = solo muros libres
+  interval: [4, 3, 2],  // beats entre olas, por acto
+  gaps: [2, 2, 1],      // huecos por muro libre, por acto
+  speed: [1, 1, 1],     // filas por beat de los muros, por acto
+  pulseWarn: [2, 1, 1], // beats de aviso de un pulso dirigido, por acto
+  dirs: 4,              // 4 = ←↑→↓, 8 = también diagonales
+  hitVibe: 4,           // vibe que se pierde por golpe
+  maxRounds: 2,         // 1ª ronda completa y 1 "encore" corto; después la multitud deja pasar
+  encoreFactor: 0.5,    // tamaño del encore respecto a la ronda completa
+  grace: 0.3,           // fracción de beat que se espera tras el beat antes de evaluar el golpe
+  assist: true,         // ayuda tras 2 golpes seguidos (+1 hueco / +1 beat) y reto tras 3 limpias (más rápido)
+  tunnel: true          // viñeta de "modo túnel" durante el drop (acto III)
+};
+const FINALE_WALL_PRESETS = {
+  house:      { required: 6, interval: [4, 4, 3], gaps: [3, 2, 2], pulseWarn: [2, 2, 1], hitVibe: 3 },
+  trance:     {},
+  hardtechno: { interval: [3, 3, 2], gaps: [2, 1, 1], dirs: 8, hitVibe: 5 },
+  psytrance:  { interval: [3, 2, 2], gaps: [2, 1, 1], speed: [1, 1, 2], dirs: 8, hitVibe: 5 },
+  special:    { interval: [3, 2, 2], gaps: [2, 1, 1], dirs: 8, hitVibe: 5 }
 };
 
 /* ---------------------------------------------------------------------
@@ -4135,7 +4167,7 @@ registerStage('holo', function () {
 });
 
 /* ===== FINALE: la lógica vive aquí dentro para ver las variables del motor (player, ctx, stage...) ===== */
-let finaleState = { active: false, phase: 'off', barrierUp: false, flashes: [] };
+let finaleState = { active: false, phase: 'off', barrierUp: false, flashes: [], mode: 'lights', w: null, bonus: 0 };
 
 function finaleResolveCfg(lv, zone) {
   if (!lv || lv.isBoss || lv.finale === false) return null;
@@ -4150,11 +4182,32 @@ function finaleResolveCfg(lv, zone) {
   cfg.cadence = Math.max(1, cfg.cadence | 0);
   cfg.readyBeats = Math.max(1, cfg.readyBeats | 0);
   cfg.maxRounds = Math.max(1, cfg.maxRounds | 0);
+  cfg.mode = cfg.mode === 'lights' ? 'lights' : 'bassWall';
+  const wc = Object.assign({}, FINALE_WALL_DEFAULTS, (zone && FINALE_WALL_PRESETS[zone.id]) || {}, zc.wall || {}, lc.wall || {});
+  const n3 = (v, def, lo, hi) => {
+    const a = Array.isArray(v) ? v.slice() : (typeof v === 'number' ? [v, v, v] : def.slice());
+    while (a.length < 3) a.push(a[a.length - 1]);
+    return a.slice(0, 3).map(x => Math.max(lo, Math.min(hi, Math.round(+x) || lo)));
+  };
+  wc.waves = Math.max(4, Math.min(24, wc.waves | 0));
+  wc.required = Math.max(1, Math.min(wc.waves, wc.required | 0));
+  wc.directedRatio = Math.max(0, Math.min(1, +wc.directedRatio || 0));
+  wc.interval = n3(wc.interval, FINALE_WALL_DEFAULTS.interval, 2, 8);
+  wc.gaps = n3(wc.gaps, FINALE_WALL_DEFAULTS.gaps, 1, 4);
+  wc.speed = n3(wc.speed, FINALE_WALL_DEFAULTS.speed, 1, 3);
+  wc.pulseWarn = n3(wc.pulseWarn, FINALE_WALL_DEFAULTS.pulseWarn, 1, 3);
+  wc.dirs = wc.dirs >= 8 ? 8 : 4;
+  wc.hitVibe = Math.max(0, +wc.hitVibe || 0);
+  wc.maxRounds = Math.max(1, Math.min(4, wc.maxRounds | 0));
+  wc.encoreFactor = Math.max(0.3, Math.min(1, +wc.encoreFactor || 0.5));
+  wc.grace = Math.max(0.1, Math.min(0.45, +wc.grace || 0.3));
+  wc.assist = !!wc.assist; wc.tunnel = !!wc.tunnel;
+  cfg.wall = wc;
   return cfg;
 }
 
 function finaleReset() {
-  finaleState = { active: false, phase: 'off', barrierUp: false, flashes: [] };
+  finaleState = { active: false, phase: 'off', barrierUp: false, flashes: [], mode: 'lights', w: null, bonus: 0 };
 }
 
 /* Se llama al terminar de generar el nivel (después de colocar NPC y casillas). */
@@ -4171,6 +4224,8 @@ function finaleSetup() {
   f.phase = 'armed';
   f.round = 0; f.slotIdx = 0; f.hits = 0; f.perfects = 0; f.misses = 0;
   f.slot = null; f.next = null; f.readyBeats = 0; f.wait = 0; f.openAt = 0;
+  f.mode = (cfg.challenge && cfg.mode === 'bassWall') ? 'bassWall' : 'lights';
+  f.w = null; f.bonus = 0;
   finalePurge();
 }
 
@@ -4178,6 +4233,13 @@ function finaleSetup() {
 function finalePurge() {
   const E = finaleState.endRow;
   const cut = (arr, pred) => { for (let i = arr.length - 1; i >= 0; i--) if (pred(arr[i])) arr.splice(i, 1); };
+  if (finaleState.mode === 'bassWall') {
+    /* Muro de bajo: el tramo conserva a TODOS los NPC (aportan dificultad); solo se limpian
+       coleccionables y casillas especiales (un resbalón haría imposible esquivar a tiempo). */
+    cut(floorCollectibles, e => e.row <= E);
+    Array.from(specialTiles.keys()).forEach(k => { if (+k.split(',')[1] <= E) specialTiles.delete(k); });
+    return;
+  }
   [subwoofers, festivalDancers, quietNpcs, friendTrains, guards, danceCouples, fanDancers, cameraNpcs,
    totemHolders, poiSpinners, spaceSnatchers, drinkNpcs, backToBackDuos, bucketCrews, mirrorNpcs,
    singerNpcs, floorCollectibles].forEach(arr => cut(arr, e => e.row <= E));
@@ -4189,7 +4251,7 @@ function finalePurge() {
 
 /* --- Consultas que usa el juego --------------------------------------- */
 function finaleInZone(r) { return finaleState.active && r <= finaleState.endRow; }
-function finaleNpcMinRow() { return finaleState.active ? finaleState.endRow + 1 : GOAL_ROW; }
+function finaleNpcMinRow() { return finaleState.active ? (finaleState.mode === 'bassWall' ? finaleState.barrierRow + 1 : finaleState.endRow + 1) : GOAL_ROW; }
 function finaleBlocksCell(c, r) {
   const f = finaleState;
   return f.active && f.barrierUp && gameMode === 'level' && r === f.barrierRow;
@@ -4213,7 +4275,8 @@ function finaleCheckEntry() {
   const c = f.cfg;
   if (c.challenge) {
     f.phase = 'ready'; f.readyBeats = c.readyBeats;
-    showToast('🎯 FOLLOW THE LIGHTS — STEP ON THE BEAT', stage.primary);
+    if (f.mode === 'bassWall') showToast('🔊 BASS WALL — FIND THE GAP', stage.primary);
+    else showToast('🎯 FOLLOW THE LIGHTS — STEP ON THE BEAT', stage.primary);
   } else if (f.barrierUp) {
     f.phase = 'wait'; f.wait = c.barrierBeats;
     showToast('GATE LOCKED — HOLD THE GROOVE', stage.primary);
@@ -4295,7 +4358,7 @@ function finaleOpen(kind) {
   if (f.barrierUp) { f.barrierUp = false; f.openAt = performance.now(); }
   for (let col = 0; col < COLS; col++) spawnParticles(col, f.barrierRow, stage.primary, 6);
   if (kind === 'clear') {
-    const gain = f.hits * c.reward.score + f.perfects * c.reward.perfectScore;
+    const gain = Math.round(f.hits * c.reward.score + f.perfects * c.reward.perfectScore + (f.bonus || 0));
     stats.score += gain;
     player.vibe = Math.min(100, player.vibe + c.reward.vibe);
     showToast(`✔ FINALE CLEAR! +${gain}`, '#fee440');
@@ -4318,10 +4381,14 @@ function finaleOnBeat() {
   finaleCheckEntry();
   if (f.phase === 'wait') { if (--f.wait <= 0) finaleOpen('timed'); return; }
   if (f.phase === 'ready') {
-    if (--f.readyBeats <= 0) { f.phase = 'running'; f.slotIdx = 0; f.slot = null; finaleLightNext(); }
+    if (--f.readyBeats <= 0) {
+      if (f.mode === 'bassWall') finaleWallStart();
+      else { f.phase = 'running'; f.slotIdx = 0; f.slot = null; finaleLightNext(); }
+    }
     return;
   }
   if (f.phase !== 'running') return;
+  if (f.mode === 'bassWall') { finaleWallBeat(); return; }
   if (player.row > f.endRow) { f.slot = null; f.next = null; return; }
   const s = f.slot;
   if (s && !s.done && --s.beatsLeft <= 0) finaleResolve(false, 'MISS');
@@ -4334,6 +4401,10 @@ function finaleOnPlayerMove(stepsTaken, isPerfect) {
   const f = finaleState;
   if (!f.active || gameMode !== 'level') return;
   finaleCheckEntry();
+  if (f.mode === 'bassWall') {
+    if (f.w) { f.w.lp.col = player.col; f.w.lp.row = player.row; f.w.lastMove = { t: performance.now(), perfect: !!isPerfect }; }
+    return;
+  }
   if (f.phase !== 'running') return;
   const s = f.slot;
   if (!s || s.done) return;
@@ -4345,6 +4416,357 @@ function finaleOnPlayerMove(stepsTaken, isPerfect) {
   const hit = visited.some(v => v.col === s.col && v.row === s.row);
   if (hit) finaleResolve(true, isPerfect ? 'PERFECT' : 'GOOD', isPerfect);
   else finaleResolve(false, 'WRONG WAY');
+}
+
+/* =====================================================================
+   MODO "BASS WALL" (MURO DE BAJO) — mecánica del tramo final
+   ---------------------------------------------------------------------
+   Olas que bajan desde el escenario hacia el jugador, una fila por beat.
+   Dos tipos de ola (50/50 por defecto, ver directedRatio):
+     MURO LIBRE    → fila de casillas peligrosas con 1-3 huecos; tú eliges por dónde pasar.
+     PULSO DIRIGIDO→ TODO el tramo golpea menos UNA casilla pegada al jugador, marcada con
+                     una flecha: hay que dar ese paso exacto (←↑→↓ y diagonales si dirs = 8).
+   Tres actos: I calentar (muros libres) → II build (mezcla) → III drop (ráfaga de
+   pulsos; el último pulso siempre es dirigido). Cada ola esquivada agrieta la barrera.
+   Justicia: si un NPC te desplazó justo antes del golpe, ese golpe se anula (sin daño),
+   pero la ola cuenta como no esquivada. Tras un golpe hay 1 beat de invulnerabilidad.
+   ===================================================================== */
+const WALL_DIRS4 = { L: [-1, 0], R: [1, 0], U: [0, -1], D: [0, 1] };
+const WALL_DIRS8 = { L: [-1, 0], R: [1, 0], U: [0, -1], D: [0, 1], UL: [-1, -1], UR: [1, -1], DL: [-1, 1], DR: [1, 1] };
+const WALL_ARROWS = { L: '←', R: '→', U: '↑', D: '↓', UL: '↖', UR: '↗', DL: '↙', DR: '↘' };
+const WALL_PITCH = { L: 0.9, R: 1.3, U: 1.6, D: 0.7, UL: 1.1, UR: 1.45, DL: 0.8, DR: 1.0 };
+const WALL_PHRASES = [
+  ['L', 'L', 'U'], ['R', 'R', 'U'], ['L', 'R', 'L'], ['U', 'L', 'R'],
+  ['R', 'L', 'R', 'U'], ['L', 'U', 'R', 'U'], ['D', 'U', 'L', 'R'], ['UL', 'UR', 'U'], ['UR', 'UL', 'U']
+];
+
+function wallShuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function wallRunsOk(types) {
+  let run = 1;
+  for (let i = 1; i < types.length; i++) { run = types[i] === types[i - 1] ? run + 1 : 1; if (run > 2) return false; }
+  return true;
+}
+
+/* Plan de olas: acto I = muros libres, acto II = mezcla, acto III = ráfaga de pulsos (el último siempre pulso). */
+function finaleWallPlan(n, ratio) {
+  const a1 = Math.max(1, Math.round(n * 0.3)), a3 = Math.max(1, Math.round(n * 0.3));
+  const a2 = Math.max(0, n - a1 - a3);
+  const tp = ratio <= 0 ? 0 : Math.max(1, Math.min(n - 1, Math.round(n * ratio)));
+  const p3 = Math.min(a3, tp), p2 = Math.min(a2, tp - p3), p1 = Math.min(Math.max(a1 - 1, 0), tp - p3 - p2);
+  const mk = (cnt, p) => { const arr = []; for (let i = 0; i < cnt; i++) arr.push(i < p ? 'pulse' : 'wall'); return arr; };
+  let best = null;
+  for (let t = 0; t < 40; t++) {
+    const s1 = ['wall'].concat(wallShuffle(mk(a1 - 1, p1)));
+    const s2 = wallShuffle(mk(a2, p2));
+    const s3 = wallShuffle(mk(a3, p3));
+    if (p3 > 0 && s3[s3.length - 1] !== 'pulse') { const i = s3.lastIndexOf('pulse'); s3.push(s3.splice(i, 1)[0]); }
+    best = [].concat(s1.map(type => ({ type, act: 0 })), s2.map(type => ({ type, act: 1 })), s3.map(type => ({ type, act: 2 })));
+    if (wallRunsOk(s1.slice(-2).concat(s2))) break;
+  }
+  return best;
+}
+
+function finaleWallInit() {
+  const f = finaleState, wc = f.cfg.wall, round = f.round | 0, enc = round > 0;
+  const n = enc ? Math.max(4, Math.ceil(wc.waves * wc.encoreFactor)) : wc.waves;
+  const req = enc ? Math.max(1, Math.min(n, Math.ceil(wc.required * n / wc.waves))) : wc.required;
+  f.w = {
+    wc, round, n, req, plan: finaleWallPlan(n, wc.directedRatio), idx: 0, beat: 0, nextAt: 0,
+    walls: [], pulses: [], dodged: 0, hits: 0, forgiven: 0, chain: 0, perfects: 0, bonus: 0,
+    streakHit: 0, streakClean: 0, invUntil: -1, lp: { col: player.col, row: player.row }, displacedBeat: -99,
+    lastMove: { t: 0, perfect: false }, hints: [], phrase: [], gapMem: { center: null, dir: 1, side: 1 },
+    act: -1, tunnelA: 0, serial: 0
+  };
+  f.hits = 0; f.perfects = 0; f.misses = 0; f.bonus = 0;
+}
+
+function finaleWallStart() {
+  finaleWallInit();
+  finaleState.phase = 'running';
+}
+
+function finaleWallLabel(f) {
+  const w = f.w;
+  return `WAVES ${w.dodged}/${w.req}  •  ${Math.min(w.idx, w.n)}/${w.n}`;
+}
+
+function finaleWallHaptic(pattern) {
+  try {
+    if (typeof navigator === 'undefined' || !navigator.vibrate) return;
+    if (typeof settings !== 'undefined' && settings && settings.haptics === false) return;
+    navigator.vibrate(pattern);
+  } catch (e) { /* sin vibración disponible */ }
+}
+
+/* Detecta desplazamientos no voluntarios (empujones de NPC): la posición cambió sin un paso del jugador. */
+function finaleWallSync() {
+  const w = finaleState.w;
+  if (!w) return;
+  if (player.col !== w.lp.col || player.row !== w.lp.row) {
+    w.displacedBeat = w.beat; w.lp.col = player.col; w.lp.row = player.row;
+  }
+}
+function finaleWallForgiven(w) { return (w.beat - w.displacedBeat) <= 1; }
+
+function finaleWallDodge(f, w, col, row, canPerfect) {
+  w.dodged++; f.hits = w.dodged;
+  w.streakClean++; w.streakHit = 0;
+  const perfect = !!(canPerfect && w.lastMove.perfect && (performance.now() - w.lastMove.t) <= beatIntervalMs * 1.1);
+  if (perfect) { w.perfects++; w.chain++; f.perfects = w.perfects; } else w.chain = 0;
+  const mult = Math.min(3, 1 + Math.floor(w.chain / 2)), rw = f.cfg.reward;
+  if (mult > 1) { w.bonus += (rw.score + (perfect ? rw.perfectScore : 0)) * (mult - 1); f.bonus = w.bonus; }
+  const color = perfect ? '#fee440' : '#00f5d4';
+  f.flashes.push({ col, row, color, text: perfect ? (mult > 1 ? `PERFECT x${mult}` : 'PERFECT') : 'DODGE', at: performance.now() });
+  spawnParticles(col, row, color, perfect ? 12 : 8);
+  audio.playSfx(true, perfect ? 1.3 : 1.1);
+}
+
+function finaleWallHit(f, w, col, row, hintCells) {
+  const now = performance.now();
+  if (w.beat <= w.invUntil) { w.dodged++; f.hits = w.dodged; return; }          // gracia tras un golpe: cuenta como esquivada
+  if (finaleWallForgiven(w)) {                                                   // empujón de NPC: sin daño, no cuenta
+    w.forgiven++;
+    f.flashes.push({ col, row, color: '#7aa2ff', text: 'PUSHED!', at: now });
+    return;
+  }
+  w.hits++; f.misses++; w.chain = 0; w.streakHit++; w.streakClean = 0; w.invUntil = w.beat + 1;
+  f.flashes.push({ col, row, color: '#ff2a55', text: 'HIT', at: now });
+  (hintCells || []).forEach(h => w.hints.push({ col: h.col, row: h.row, until: now + beatIntervalMs * 1.6 }));
+  player.vibe -= w.wc.hitVibe * (1 - accFx('offBeatReduction'));
+  screenShake = Math.max(screenShake, 6);
+  audio.playSfx(false, 0.9);
+  finaleWallHaptic([60, 30, 60]);
+  updateHUD();
+  if (player.vibe <= 0) handlePlayerDeath('You ran out of hydration on the dancefloor!');
+}
+
+function finaleWallSpawnWall(f, w, act) {
+  const wc = w.wc, B = f.barrierRow;
+  const helpGaps = wc.assist && w.streakHit >= 2, helpFast = wc.assist && w.streakClean >= 3;
+  let speed = wc.speed[act], gapsN = wc.gaps[act];
+  if (helpGaps) { gapsN++; w.streakHit = 0; }
+  if (helpFast) { speed = Math.min(3, speed + 1); w.streakClean = 0; }
+  gapsN = Math.max(1, Math.min(gapsN, COLS - 1));
+  /* Alcanzabilidad: si ya hay un muro en camino, el jugador estará en uno de sus huecos cuando
+     pase; el nuevo hueco se mide desde ahí y con los beats que separan ambos muros. */
+  const prev = w.walls.filter(x => !x.resolved).sort((a, b) => a.row - b.row)[0];
+  let refCol = player.col, band;
+  if (prev) {
+    refCol = prev.gaps.slice().sort((a, b) => Math.abs(a - player.col) - Math.abs(b - player.col))[0];
+    band = Math.max(1, wc.interval[act]);
+  } else {
+    const dist = Math.max(1, player.row - (B + 1));
+    band = Math.max(1, Math.floor(dist / (speed + 1))) + 1;
+  }
+  const lo = Math.max(0, refCol - band), hi = Math.min(COLS - 1, refCol + band);
+  const m = w.gapMem, c0 = m.center === null ? refCol : m.center;
+  const styles = act === 0 ? ['stair', 'zigzag'] : ['stair', 'zigzag', 'mirror', 'pinza'];
+  const style = styles[Math.floor(Math.random() * styles.length)];
+  let want;
+  if (style === 'stair') { let c = c0 + m.dir; if (c < 0 || c > COLS - 1) { m.dir = -m.dir; c = c0 + m.dir; } want = [c]; }
+  else if (style === 'zigzag') { m.side = -m.side; want = [m.side > 0 ? COLS - 2 : 1]; }
+  else if (style === 'mirror') want = [COLS - 1 - c0];
+  else want = [0, COLS - 1];
+  for (let k = 0; want.length < gapsN && k < 6; k++) want.push(want[0] + (k % 2 === 0 ? 2 : -2) * (1 + (k >> 1)));
+  const gaps = [];
+  want.forEach(c => { const cc = Math.max(lo, Math.min(hi, c)); if (!gaps.includes(cc)) gaps.push(cc); });
+  for (let d = 0; gaps.length < gapsN && d <= COLS; d++) {
+    [refCol - d, refCol + d].forEach(c => { if (gaps.length < gapsN && c >= lo && c <= hi && !gaps.includes(c)) gaps.push(c); });
+  }
+  gaps.length = Math.min(gaps.length, gapsN);
+  m.center = gaps[0];
+  w.walls.push({ id: ++w.serial, row: B, speed, gaps, passed: false, resolved: false, act });
+  finaleWallHaptic(25);
+}
+
+function finaleWallSpawnPulse(f, w, act) {
+  const wc = w.wc, B = f.barrierRow, E = f.endRow, table = wc.dirs >= 8 ? WALL_DIRS8 : WALL_DIRS4;
+  const valid = name => {
+    const d = table[name]; if (!d) return false;
+    const c = player.col + d[0], r = player.row + d[1];
+    return c >= 0 && c < COLS && r >= B + 1 && r <= E && !isCellBlockedByNpc(c, r);
+  };
+  let name = null;
+  for (let refill = 0; refill < 2 && !name; refill++) {
+    if (!w.phrase.length) {
+      const bank = WALL_PHRASES.filter(ph => ph.every(n => table[n]));
+      w.phrase = bank[Math.floor(Math.random() * bank.length)].slice();
+    }
+    while (w.phrase.length && !name) { const nx = w.phrase.shift(); if (valid(nx)) name = nx; }
+  }
+  if (!name) { const opts = Object.keys(table).filter(valid); if (opts.length) name = opts[Math.floor(Math.random() * opts.length)]; }
+  if (!name) return false;
+  let warn = wc.pulseWarn[act];
+  if (wc.assist && w.streakHit >= 2) { warn++; w.streakHit = 0; }
+  const d = table[name];
+  w.pulses.push({
+    id: ++w.serial, name, warn, hitAt: w.beat + warn, resolved: false, act,
+    from: { col: player.col, row: player.row }, hole: { col: player.col + d[0], row: player.row + d[1] }
+  });
+  audio.playSfx(true, WALL_PITCH[name] || 1);
+  finaleWallHaptic([30, 40, 30]);
+  return true;
+}
+
+function finaleWallBanner(f, w, act) {
+  if (act === w.act) return;
+  w.act = act;
+  if (act === 1) showToast('BUILD — KEEP MOVING', stage.primary);
+  else if (act === 2) showToast('DROP! FOLLOW THE ARROWS', '#ff2a55');
+}
+
+/* Se llama en cada beat mientras el desafío corre. */
+function finaleWallBeat() {
+  const f = finaleState, w = f.w;
+  if (!w || !isPlaying) return;
+  const wc = w.wc, B = f.barrierRow, E = f.endRow;
+  w.beat++;
+  finaleWallSync();
+  w.walls.forEach(wl => { wl.row += wl.speed; });
+  if (player.row <= E && w.idx < w.plan.length && w.beat >= w.nextAt) {
+    const ev = w.plan[w.idx];
+    let done = false;
+    if (ev.type === 'pulse') {
+      const approaching = w.walls.some(x => !x.resolved && x.row < player.row + 1 && (player.row - x.row) <= 4);
+      if (!w.pulses.length && !approaching) {
+        finaleWallBanner(f, w, ev.act);
+        done = finaleWallSpawnPulse(f, w, ev.act);
+        if (!done) { finaleWallSpawnWall(f, w, ev.act); done = true; }   // sin dirección válida: se convierte en muro libre
+      }
+    } else if (!w.pulses.length && !w.walls.some(x => x.row < B + 2)) {
+      finaleWallBanner(f, w, ev.act);
+      finaleWallSpawnWall(f, w, ev.act); done = true;
+    }
+    if (done) { w.idx++; w.nextAt = w.beat + wc.interval[ev.act]; }
+  }
+  setTimeout(finaleWallEval, Math.max(40, wc.grace * beatIntervalMs), f, w);
+}
+
+/* Evalúa golpes un instante después del beat (da margen al paso on-beat del jugador). */
+function finaleWallEval(f, w) {
+  if (finaleState !== f || f.w !== w || f.phase !== 'running' || !isPlaying) return;
+  finaleWallSync();
+  const E = f.endRow, inZone = player.row <= E;
+  w.walls.forEach(wl => {
+    if (wl.resolved) return;
+    if (!inZone) { if (wl.row > E) { wl.resolved = true; w.dodged++; f.hits = w.dodged; } return; }
+    if (player.row <= wl.row) {
+      wl.resolved = true;
+      if (wl.gaps.includes(player.col)) finaleWallDodge(f, w, player.col, player.row, true);
+      else finaleWallHit(f, w, player.col, player.row, wl.gaps.map(g => ({ col: g, row: Math.min(E, Math.max(f.barrierRow + 1, wl.row)) })));
+    }
+  });
+  w.pulses.forEach(p => {
+    if (p.resolved || p.hitAt > w.beat) return;
+    p.resolved = true;
+    if (!inZone) { w.dodged++; f.hits = w.dodged; return; }
+    const h = p.hole;
+    if (player.col === h.col && player.row === h.row) finaleWallDodge(f, w, h.col, h.row, true);
+    else if (isCellBlockedByNpc(h.col, h.row)) {                               // un NPC tapó el hueco: sin daño
+      w.forgiven++;
+      f.flashes.push({ col: h.col, row: h.row, color: '#7aa2ff', text: 'BLOCKED!', at: performance.now() });
+    } else finaleWallHit(f, w, player.col, player.row, [h]);
+  });
+  w.walls = w.walls.filter(x => x.row <= E + 1 || (x.resolved ? false : (x.resolved = true, w.dodged++, f.hits = w.dodged, false)));
+  w.pulses = w.pulses.filter(p => !p.resolved);
+  if (w.idx >= w.plan.length && !w.pulses.length && w.walls.every(x => x.resolved)) finaleWallEndRound(f, w);
+}
+
+function finaleWallEndRound(f, w) {
+  const c = f.cfg;
+  f.slot = null; f.next = null;
+  f.hits = w.dodged; f.perfects = w.perfects; f.bonus = w.bonus;
+  w.walls = []; w.pulses = [];
+  if (w.dodged >= w.req) { finaleOpen('clear'); return; }
+  f.round++;
+  if (f.round >= w.wc.maxRounds) { finaleOpen('mercy'); return; }
+  f.phase = 'ready'; f.readyBeats = c.readyBeats;
+  showToast('ENCORE! ONE MORE SET', '#ff6b00');
+}
+
+/* --- Dibujo del muro de bajo: pulsos, muros, pistas y túnel del drop --- */
+function finaleDrawWall(now, quad, clamp01, beatP, pulse) {
+  const f = finaleState, w = f.w, B = f.barrierRow, E = f.endRow;
+  const RED = '#ff2a55', CY = '#00f5d4', GOLD = '#fee440';
+  const segs = gaps => {
+    const out = []; let s = -1;
+    for (let c = 0; c <= COLS; c++) {
+      const solid = c < COLS && !gaps.includes(c);
+      if (solid && s < 0) s = c;
+      if (!solid && s >= 0) { out.push([s, c]); s = -1; }
+    }
+    return out;
+  };
+
+  /* Pulsos dirigidos: el tramo entero se enrojece y la casilla segura brilla con su flecha */
+  w.pulses.forEach(p => {
+    if (p.resolved) return;
+    const remain = (p.hitAt - w.beat) - 1 + beatP, prog = clamp01(1 - remain / Math.max(1, p.warn));
+    quad(0, B + 1, COLS, E + 1);
+    ctx.fillStyle = srRgba(RED, 0.07 + 0.22 * prog + 0.05 * pulse); ctx.fill();
+    const h = p.hole, a = quad(h.col + 0.05, h.row + 0.05, h.col + 0.95, h.row + 0.95);
+    ctx.shadowBlur = 20 * a.scale; ctx.shadowColor = CY;
+    ctx.fillStyle = srRgba(CY, 0.35 + 0.25 * pulse); ctx.fill();
+    ctx.strokeStyle = srRgba('#ffffff', 0.95); ctx.lineWidth = Math.max(1.5, 2.6 * a.scale); ctx.stroke();
+    ctx.shadowBlur = 0;
+    const c0 = P(h.col + 0.5, h.row + 0.5);
+    ctx.fillStyle = srRgba(GOLD, 0.95); ctx.font = `900 ${Math.max(16, 40 * c0.scale)}px system-ui`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(WALL_ARROWS[p.name] || '•', c0.x, c0.y);
+    if (player.col === p.from.col && player.row === p.from.row) {
+      const pp = P(player.col + 0.5, player.row + 0.5);
+      ctx.font = `900 ${Math.max(14, 30 * pp.scale)}px system-ui`;
+      ctx.fillText(WALL_ARROWS[p.name] || '•', pp.x, pp.y - 70 * pp.scale);
+    }
+    ctx.textBaseline = 'alphabetic';
+  });
+
+  /* Muros: el sólido planea hacia su siguiente fila; la fila de destino se marca con un contorno */
+  w.walls.forEach(wl => {
+    const drawRow = (top0, outline) => {
+      const top = Math.max(B + 1, top0), bot = Math.min(E + 1, top0 + 1);
+      if (bot - top <= 0.02) return;
+      segs(wl.gaps).forEach(([c0, c1]) => {
+        const a = quad(c0, top, c1, bot);
+        if (outline) {
+          ctx.setLineDash([5, 4]); ctx.strokeStyle = srRgba(RED, 0.35); ctx.lineWidth = Math.max(1, 1.6 * a.scale); ctx.stroke(); ctx.setLineDash([]);
+        } else {
+          ctx.shadowBlur = 16 * a.scale; ctx.shadowColor = RED;
+          ctx.fillStyle = srRgba(RED, 0.42 + 0.18 * pulse); ctx.fill();
+          ctx.strokeStyle = srRgba('#ffd0d8', 0.9); ctx.lineWidth = Math.max(1.5, 2.4 * a.scale); ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+      });
+      if (!outline) wl.gaps.forEach(g => {
+        const a = quad(g + 0.08, top, g + 0.92, bot);
+        ctx.fillStyle = srRgba(CY, 0.14 + 0.10 * pulse); ctx.fill();
+        ctx.strokeStyle = srRgba(CY, 0.8); ctx.lineWidth = Math.max(1, 1.8 * a.scale); ctx.stroke();
+      });
+    };
+    drawRow(wl.row + wl.speed * (1 - beatP), false);
+    drawRow(wl.row + wl.speed, true);
+  });
+
+  /* Pista tras un golpe: la casilla correcta parpadea */
+  w.hints = w.hints.filter(h => h.until > now);
+  w.hints.forEach(h => {
+    const a = quad(h.col + 0.06, h.row + 0.06, h.col + 0.94, h.row + 0.94);
+    ctx.fillStyle = srRgba(CY, 0.18 + 0.32 * (0.5 + 0.5 * Math.sin(now * 0.03))); ctx.fill();
+    ctx.strokeStyle = srRgba('#ffffff', 0.9); ctx.lineWidth = Math.max(1.5, 2.4 * a.scale); ctx.stroke();
+  });
+
+  /* Modo túnel durante el drop: viñeta que cierra la visión */
+  const target = (w.wc.tunnel && w.act === 2 && f.phase === 'running') ? 1 : 0;
+  w.tunnelA += (target - w.tunnelA) * 0.06;
+  if (w.tunnelA > 0.01) {
+    const W = viewW, H = viewH;
+    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.75);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${(0.55 * w.tunnelA).toFixed(3)})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
 }
 
 /* --- Dibujo: arena, barrera, casilla iluminada, siguiente y resultados --- */
@@ -4388,7 +4810,7 @@ function drawFinaleOverlay(now) {
   /* 2) Barrera de energía */
   const openT = f.barrierUp ? 0 : clamp01((now - f.openAt) / 650);
   if (f.barrierUp || (f.openAt && openT < 1)) {
-    const prog = c.challenge ? clamp01(f.hits / c.required) : (f.phase === 'wait' ? 1 - f.wait / c.barrierBeats : 0);
+    const prog = (f.mode === 'bassWall' && f.w) ? clamp01(f.w.dodged / Math.max(1, f.w.req)) : (c.challenge ? clamp01(f.hits / c.required) : (f.phase === 'wait' ? 1 - f.wait / c.barrierBeats : 0));
     const A = (1 - 0.55 * prog) * (1 - openT);
     const col = openT > 0 ? '#00f5d4' : '#ff2a55';
     quad(0, B, COLS, B + 1);
@@ -4421,6 +4843,7 @@ function drawFinaleOverlay(now) {
         : f.phase === 'wait' ? `OPENS IN ${f.wait}`
         : '🔒 LOCKED';
     }
+    if (f.mode === 'bassWall' && f.w && f.barrierUp && f.phase === 'running') label = finaleWallLabel(f);
     if (label) {
       ctx.fillStyle = srRgba('#ffffff', 0.92 * (1 - openT));
       ctx.font = `900 ${Math.max(11, 15 * L.scale)}px system-ui`;
@@ -4428,6 +4851,8 @@ function drawFinaleOverlay(now) {
       ctx.fillText(label, (L.x + R.x) / 2, L.y - hPx - 8 * L.scale);
     }
   }
+
+  if (f.mode === 'bassWall' && f.w) finaleDrawWall(now, quad, clamp01, beatP, pulse);
 
   /* 3) Casilla iluminada (objetivo), siguiente tenue y flecha de dirección */
   if (f.phase === 'running' && f.slot && !f.slot.done) {
