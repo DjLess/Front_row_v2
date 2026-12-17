@@ -5,9 +5,11 @@
    · Mientras se mantenga pulsado (sin temporizador) la vista en primera persona está activa;
      arrastrando ese mismo dedo se apunta libremente en cualquier dirección.
    · Al soltar, vuelve la vista normal.
-   · La mitad inferior queda libre: el jugador se mueve con sus controles normales y el
-     sentido del movimiento NO depende de hacia dónde apunte la cámara.
-   · Se habilita/deshabilita con un toggle en el menú (se guarda en localStorage).
+   · La mitad inferior queda libre: el jugador se mueve con sus controles normales (swipe).
+   · En FPV el swipe es RELATIVO A LA MIRADA: deslizar hacia arriba avanza hacia donde mira la
+     cámara (se gira el vector del swipe según el yaw; el juego lo recibe ya girado y lo resuelve
+     en 8 direcciones como siempre). Se desactiva con CONFIG.moveFollowsView = false.
+   · Se habilita/deshabilita con un toggle en el menú (ON por defecto; se guarda en localStorage).
 
    No modifica sprites ni index.html. Se conecta con el juego mediante window.FPV_BRIDGE
    (definido en index.html) y una llamada FPV_CAM.draw(now) al final del render del nivel.
@@ -26,14 +28,15 @@
     wallHeight: 5.2,
     ceilingHeight: 5.6,
     viewDistance: 26,        // casillas visibles
-    storageKey: 'rotc_fpv_enabled',
+    storageKey: 'rotc_fpv_enabled_v2',   // v2: el toggle arranca en ON para todos
+    moveFollowsView: true,   // en FPV el swipe de movimiento es relativo a hacia dónde mira la cámara
     // Overlay invisible (mitad superior de la pantalla)
     overlayTopVh: 12,        // borde superior del overlay en % de la pantalla (deja libres pausa, menú y barras)
     overlayBottomVh: 50      // borde inferior del overlay (la mitad de la pantalla)
   };
 
   const FPV = {
-    enabled: false,
+    enabled: true,
     active: false,
     charging: false,
     yaw: 0,
@@ -184,8 +187,11 @@ display:none;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-w
 
   /* Mientras el dedo del overlay está apoyado, el juego (touches[0]) tomaría ESE dedo como inicio
      del swipe de movimiento y la dirección saldría mal. Aquí se le entregan al juego solo los dedos
-     que están sobre el canvas, y se replica el cálculo del swipe (resolveSwipeVector) para poder
-     dibujar la previsualización del movimiento en la vista FPV. No altera index.html. */
+     que están sobre el canvas. Además, en FPV (CONFIG.moveFollowsView) el desplazamiento del dedo se
+     gira alrededor del punto inicial según el yaw de la cámara: "arriba" = hacia donde se mira.
+     El yaw se fija al empezar el swipe, así la previsualización y el movimiento final coinciden.
+     También se replica el cálculo del swipe (resolveSwipeVector) para dibujar la previsualización.
+     No altera index.html. */
   const aim = { active: false, sx: 0, sy: 0, dx: 0, dy: 0 };
   function resolveSwipe(dx, dy) {
     if (Math.hypot(dx, dy) < 22) return { dx: 0, dy: 0 };
@@ -196,26 +202,50 @@ display:none;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-w
   function installMoveGuard() {
     const canvas = document.getElementById('gameCanvas');
     if (!canvas) return;
-    const own = e => Array.prototype.filter.call(e.touches, t => t.target === canvas);
-    const filterTouches = (e, list) => {
-      if (list.length === e.touches.length) return;
-      try { Object.defineProperty(e, 'touches', { value: list, configurable: true }); } catch (err) {}
+    let moveId = null, moveYaw = 0;
+    const setProp = (e, name, value) => { try { Object.defineProperty(e, name, { value, configurable: true }); } catch (err) {} };
+    const onCanvas = list => Array.prototype.filter.call(list, t => t.target === canvas);
+    // Dedo del swipe con su desplazamiento girado según el yaw (pivote = punto inicial del swipe)
+    const rotated = t => {
+      if (!moveYaw || t.identifier !== moveId) return t;
+      const dx = t.clientX - aim.sx, dy = t.clientY - aim.sy, c = Math.cos(moveYaw), s = Math.sin(moveYaw);
+      const x = aim.sx + dx * c - dy * s, y = aim.sy + dx * s + dy * c;
+      return {
+        identifier: t.identifier, target: t.target, clientX: x, clientY: y,
+        pageX: x + ((t.pageX || 0) - t.clientX), pageY: y + ((t.pageY || 0) - t.clientY),
+        screenX: x + ((t.screenX || 0) - t.clientX), screenY: y + ((t.screenY || 0) - t.clientY),
+        radiusX: t.radiusX, radiusY: t.radiusY, rotationAngle: t.rotationAngle, force: t.force
+      };
+    };
+    const feed = e => {                                             // lo que verá el juego en e.touches
+      const list = onCanvas(e.touches).map(rotated);
+      if (moveYaw || list.length !== e.touches.length) setProp(e, 'touches', list);
+      return list;
     };
     const opt = { capture: true, passive: true };
     window.addEventListener('touchstart', e => {
       if (e.target !== canvas) return;
-      const list = own(e); filterTouches(e, list);
-      const t = list[0]; if (!t) return;
+      const list = onCanvas(e.touches), t = list[0];
+      if (!t) return;
+      moveId = t.identifier;
+      moveYaw = (CONFIG.moveFollowsView && FPV.active) ? FPV.yaw : 0;
       aim.active = true; aim.sx = t.clientX; aim.sy = t.clientY; aim.dx = 0; aim.dy = 0;
+      if (list.length !== e.touches.length) setProp(e, 'touches', list);
     }, opt);
     window.addEventListener('touchmove', e => {
       if (e.target !== canvas) return;
-      const list = own(e); filterTouches(e, list);
-      const t = list[0]; if (!t || !aim.active) return;
+      const list = feed(e), t = list[0];
+      if (!t || !aim.active) return;
       const vec = resolveSwipe(t.clientX - aim.sx, t.clientY - aim.sy);
       aim.dx = vec.dx; aim.dy = vec.dy;
     }, opt);
-    const end = e => { if (e.target === canvas) { filterTouches(e, own(e)); aim.active = false; } };
+    const end = e => {
+      if (e.target !== canvas) return;
+      feed(e);
+      const ch = onCanvas(e.changedTouches).map(rotated);           // touchend usa changedTouches[0]
+      if (ch.length && (moveYaw || ch.length !== e.changedTouches.length)) setProp(e, 'changedTouches', ch);
+      aim.active = false; moveYaw = 0; moveId = null;
+    };
     window.addEventListener('touchend', end, opt);
     window.addEventListener('touchcancel', end, opt);
   }
@@ -819,7 +849,7 @@ display:none;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-w
   /* ------------------------------ arranque ------------------------------ */
   function init() {
     injectStyle();
-    try { FPV.enabled = localStorage.getItem(CONFIG.storageKey) === '1'; } catch (e) { FPV.enabled = false; }
+    try { const st = localStorage.getItem(CONFIG.storageKey); FPV.enabled = st === null ? true : st === '1'; } catch (e) { FPV.enabled = true; }
     buildControl();
     buildMenuToggle();
     installMoveGuard();
