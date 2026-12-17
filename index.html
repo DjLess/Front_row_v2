@@ -3500,6 +3500,7 @@ return sc === c && sr === r;
 if (friendTrains.some(tr => tr.row === r && c >= tr.startCol && c < tr.startCol + tr.length)) return true;
 if (friendRows.some(fr => getFriendRowCells(fr).some(cell => cell.col === c && cell.row === r))) return true;
 if (tutorialWall && tutorialWall.row === r && c !== tutorialWall.gapCol) return true;
+if (finaleBlocksCell(c, r)) return true;
 return false;
 }
 function getFriendRowCells(fr) {
@@ -4211,6 +4212,7 @@ if (introSkipBadge) introSkipBadge.classList.remove('hidden');
 let safeColsByRow = new Map();
 const raverColors = ['#ff007f', '#00f5d4', '#9b5de5', '#fee440', '#ff6b00', '#3a86ff', '#ffbe0b'];
 const diffScale = stage.difficulty ? stage.difficulty.scale : 1 + currentLevelIdx * 0.1;
+finaleReset();
 for (let attempt = 0; attempt < 5; attempt++) {
 specialTiles.clear();
 starterPickups = [];
@@ -4384,6 +4386,7 @@ singerNpcs = singerNpcs.filter(sg => !(sg.col === 3 && sg.row === r));
 }
 }
 }
+finaleSetup();
 setupSecretRoomForLevel(levelIdx, isNewRun);
 generateLevelMissions(currentLevelIdx);
 renderSlotsAndHearts();
@@ -4574,6 +4577,7 @@ if (gameMode === 'hub') { updateHUD(); return; }
 if (roomState) { updateHUD(); return; }
 if (tutorialPhase !== 'none') { tutorialBeat(); updateHUD(); return; }
 stageOnBeat();
+finaleOnBeat();
 subwoofers.forEach(sub => {
 if (beatCount % 2 === 0) {
 sub.pulse = 1.0;
@@ -4604,7 +4608,7 @@ for (let i = friendRows.length - 1; i >= 0; i--) {
 const fr = friendRows[i];
 const nextLeadRow = fr.row + fr.dir;
 const tailRowAfterStep = nextLeadRow - fr.dir * (fr.length - 1);
-if ((fr.dir === -1 && nextLeadRow <= GOAL_ROW) || (fr.dir === 1 && nextLeadRow >= START_ROW)) {
+if ((fr.dir === -1 && nextLeadRow <= finaleNpcMinRow()) || (fr.dir === 1 && nextLeadRow >= START_ROW)) {
 friendRows.splice(i, 1); continue;
 }
 if (subwoofers.some(s => s.row === nextLeadRow && s.col === fr.col) || singerNpcs.some(sg => sg.row === nextLeadRow && sg.col === fr.col)) {
@@ -4684,7 +4688,7 @@ if (Math.abs(dn.row - player.row) <= 14) {
 const offsets = [[-1, 0], [1, 0], [0, 1], [0, -1]];
 const [dc, dr] = offsets[(beatCount / npcConfig.drinkNpcs.params.beatStep.value + dn.row) % offsets.length | 0];
 const tc = dn.col + dc, tr = dn.row + dr;
-if (tc >= 0 && tc < COLS && tr >= GOAL_ROW + 1 && tr <= START_ROW - 1 && !isCellBlockedByNpc(tc, tr)) {
+if (tc >= 0 && tc < COLS && tr >= GOAL_ROW + 1 && tr <= START_ROW - 1 && !finaleInZone(tr) && !isCellBlockedByNpc(tc, tr)) {
 const spillType = (dn.row + beatCount) % 3 === 0 ? 'sticky' : 'slippery';
 specialTiles.set(tileKey(tc, tr), { type: spillType });
 spawnParticles(tc, tr, spillType === 'sticky' ? '#a3ff12' : '#38bdf8', 6);
@@ -4717,7 +4721,7 @@ const nc = Math.max(0, Math.min(COLS - 1, m.col + revDx));
 const nr = Math.max(GOAL_ROW, Math.min(START_ROW + 1, m.row + revDy));
 const occupiedByPlayer = (nc === player.col && nr === player.row);
 const occupiedByOther = isCellBlockedByNpc(nc, nr) && !(nc === m.col && nr === m.row);
-if (!occupiedByPlayer && !occupiedByOther) { m.col = nc; m.row = nr; m.flash = 1.0; }
+if (!occupiedByPlayer && !occupiedByOther && !finaleInZone(nr)) { m.col = nc; m.row = nr; m.flash = 1.0; }
 });
 }
 function advanceToNextLevel() {
@@ -5009,7 +5013,7 @@ if (nextCol === player.col && nextRow === player.row) break;
 if (isCellBlockedByNpc(nextCol, nextRow)) {
 moveMirrorNpcs(stepDx, dy);
 if (stepsTaken === 0) {
-showToast(tutorialPhase === 'tut_gap' ? 'WAIT FOR THE GAP!' : 'BLOCKED! GO AROUND THE CROWD', '#fee440');
+showToast(tutorialPhase === 'tut_gap' ? 'WAIT FOR THE GAP!' : (finaleBlocksCell(nextCol, nextRow) ? 'GATE LOCKED! FOLLOW THE LIGHTS' : 'BLOCKED! GO AROUND THE CROWD'), '#fee440');
 audio.playSfx(false);
 }
 break;
@@ -5022,6 +5026,7 @@ stepsTaken++;
 }
 moveMirrorNpcs(dx, dy);
 if (stepsTaken > 0) tutorialAfterMove();
+if (stepsTaken > 0) finaleOnPlayerMove(stepsTaken, isPerfect);
 if (stepsTaken > 0) {
 if (isPerfect) {
 spawnParticles(player.col, player.row, '#fee440', 8);
@@ -5649,7 +5654,7 @@ if (isNewRun || !secretRoomOrder || secretRoomOrder.length < 4) {
 secretRoomOrder = srShuffle(['shop', 'rhythm', 'vip', 'backstage']);
 }
 const side = Math.random() < 0.5 ? 0 : COLS - 1;
-const minRow = GOAL_ROW + 6, maxRow = Math.min(START_ROW - 8, entryTopRow - 2);
+const minRow = Math.max(GOAL_ROW + 6, finaleNpcMinRow() + 2), maxRow = Math.min(START_ROW - 8, entryTopRow - 2);
 const busy = new Set(MILESTONE_CONFIG.map(m => START_ROW - m.meters));
 [friendTrains, guards, spaceSnatchers, mirrorNpcs, moshPits].forEach(arr => arr.forEach(e => busy.add(e.row)));
 syncSquads.forEach(s => { busy.add(s.baseRow - 1); busy.add(s.baseRow); busy.add(s.baseRow + 1); });
@@ -6158,7 +6163,7 @@ if (t >= 1) finishCameraIntro(true);
 } else {
 aerialBlend += (0 - aerialBlend) * 0.1;
 }
-{ const _off = getActiveCamParams().playerOffsetFromCam, _end = player.visualY + _off, _start = GOAL_ROW + _off; cameraRow = cameraIntro.active ? _start + (_end - _start) * _introEase : _end; }
+{ const _off = getActiveCamParams().playerOffsetFromCam, _end = finaleCamRow(player.visualY + _off, _off), _start = GOAL_ROW + _off; cameraRow = cameraIntro.active ? _start + (_end - _start) * _introEase : _end; }
 ctx.save();
 if (screenShake > 0.2) { ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake); screenShake *= 0.85; }
 if (now < dizzinessUntil) {
@@ -6449,6 +6454,7 @@ worldTag(cx, cy, 'SECURITY', '#ff5a4a');
 });
 cellW = _cw0; cellH = _ch0;
 // (pendientes de versión 2.5D: drawTutorialWall, drawTutorialGuides, drawSecretRoomSign)
+drawFinaleOverlay(now);
 drawSwipeAimOverlay25(now);
 drawPlayerAndParticles(now, cameraRow);
 cellW = _cw0; cellH = _ch0;

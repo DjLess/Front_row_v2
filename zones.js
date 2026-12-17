@@ -31,6 +31,10 @@
    bossMechanic            → (informativo) 'cyber_gorilla' / 'afterlife_colossus': el jefe marca una zona y golpea.
                              La mecánica la activa el renderer ('gorilla' / 'afterlife').
    cameraMonolith          → true ('afterlife') o 'pyramid' ('temple'): la cámara se acerca al escenario al llegar a la meta.
+   finale                  → (opcional) tramo final: cámara congelada + barrera + desafío de ritmo.
+                             Activo por defecto en todos los niveles (menos jefes).
+                             finale: false lo desactiva; finale: { steps: 10, required: 8 } ajusta valores.
+                             También sirve a nivel de zona. Ver FINALE_DEFAULTS para todos los campos.
    isBoss                  → true = nivel de boss (por ahora vacío: sin NPC, sin sala secreta,
                              sin misiones). placeholderText = cartel que se muestra.
 
@@ -599,6 +603,391 @@ const ZONES = [
   }
 
 ];
+
+/* =====================================================================
+   FINALE — TRAMO FINAL DEL NIVEL  (cámara congelada + barrera + desafío)
+   ---------------------------------------------------------------------
+   En los últimos metros del nivel:
+     1) La cámara deja de seguir al jugador: el escenario se queda a la vista.
+     2) Una BARRERA de energía cierra la última fila, justo antes de la meta.
+     3) Un DESAFÍO DE RITMO abre la barrera: el suelo ilumina la casilla a la que
+        hay que moverse (con una flecha y la siguiente en tenue); el jugador la pisa
+        con su paso normal al beat. Cada paso fallado (casilla equivocada o sin
+        moverse a tiempo) quita vibe, pero el juego sigue: basta acertar un mínimo.
+
+   ACTIVO POR DEFECTO EN TODOS LOS NIVELES (menos jefes). Para cambiarlo, en el
+   nivel (o en la zona) pon el campo  finale:
+
+     finale: false                        → desactiva todo el tramo final en ese nivel
+     finale: { steps: 10, required: 8 }   → sobrescribe solo lo que pongas
+     (en la zona: zona.finale funciona igual y los niveles heredan de ella)
+
+   CAMPOS (valores por defecto en FINALE_DEFAULTS, más abajo)
+     freezeRows   largo del tramo final en metros/filas con cámara congelada (4–14)
+     camSoft      suavidad del frenado de cámara (menor = frena más suave)
+     barrier      true = barrera antes de la meta
+     challenge    true = desafío de ritmo abre la barrera
+                  false = sin desafío: la barrera (si existe) abre sola tras barrierBeats
+     steps        casillas iluminadas por ronda
+     required     aciertos mínimos para abrir la barrera
+     cadence      beats que dura cada casilla iluminada (1 = rápido, 2 = relajado)
+     lateral      probabilidad (0–1) de que la casilla sea un paso lateral (←/→)
+     readyBeats   beats de cuenta atrás antes de empezar la ronda
+     missVibe     vibe que se pierde por cada paso fallado
+     maxRounds    rondas máximas; si no se logra, la multitud deja pasar (anti-bloqueo)
+     barrierBeats beats que dura la barrera cuando challenge:false
+     reward       { score, perfectScore, vibe } premios al completar el desafío
+   ===================================================================== */
+const FINALE_DEFAULTS = {
+  freezeRows: 8,
+  camSoft: 1.4,
+  barrier: true,
+  challenge: true,
+  steps: 8,
+  required: 6,
+  cadence: 2,
+  lateral: 0.25,
+  readyBeats: 2,
+  missVibe: 3,
+  maxRounds: 3,
+  barrierBeats: 8,
+  reward: { score: 30, perfectScore: 20, vibe: 8 }
+};
+
+let finaleState = { active: false, phase: 'off', barrierUp: false, flashes: [] };
+
+function finaleResolveCfg(lv, zone) {
+  if (!lv || lv.isBoss || lv.finale === false) return null;
+  if (lv.finale === undefined && zone && zone.finale === false) return null;
+  const zc = (zone && zone.finale && typeof zone.finale === 'object') ? zone.finale : {};
+  const lc = (lv.finale && typeof lv.finale === 'object') ? lv.finale : {};
+  const cfg = Object.assign({}, FINALE_DEFAULTS, zc, lc);
+  cfg.reward = Object.assign({}, FINALE_DEFAULTS.reward, zc.reward || {}, lc.reward || {});
+  cfg.freezeRows = Math.max(4, Math.min(14, cfg.freezeRows | 0));
+  cfg.steps = Math.max(1, cfg.steps | 0);
+  cfg.required = Math.max(1, Math.min(cfg.steps, cfg.required | 0));
+  cfg.cadence = Math.max(1, cfg.cadence | 0);
+  cfg.readyBeats = Math.max(1, cfg.readyBeats | 0);
+  cfg.maxRounds = Math.max(1, cfg.maxRounds | 0);
+  return cfg;
+}
+
+function finaleReset() {
+  finaleState = { active: false, phase: 'off', barrierUp: false, flashes: [] };
+}
+
+/* Se llama al terminar de generar el nivel (después de colocar NPC y casillas). */
+function finaleSetup() {
+  finaleReset();
+  if (gameMode !== 'level') return;
+  const cfg = finaleResolveCfg(stage, getZone());
+  if (!cfg) return;
+  const f = finaleState;
+  f.active = true; f.cfg = cfg;
+  f.endRow = GOAL_ROW + cfg.freezeRows;      // la zona del tramo final son las filas <= endRow
+  f.barrierRow = GOAL_ROW + 1;                // fila de la barrera (justo antes de la meta)
+  f.barrierUp = !!cfg.barrier;
+  f.phase = 'armed';
+  f.round = 0; f.slotIdx = 0; f.hits = 0; f.perfects = 0; f.misses = 0;
+  f.slot = null; f.next = null; f.readyBeats = 0; f.wait = 0; f.openAt = 0;
+  finalePurge();
+}
+
+/* Deja el tramo final libre de NPC, casillas especiales y coleccionables. */
+function finalePurge() {
+  const E = finaleState.endRow;
+  const cut = (arr, pred) => { for (let i = arr.length - 1; i >= 0; i--) if (pred(arr[i])) arr.splice(i, 1); };
+  [subwoofers, festivalDancers, quietNpcs, friendTrains, guards, danceCouples, fanDancers, cameraNpcs,
+   totemHolders, poiSpinners, spaceSnatchers, drinkNpcs, backToBackDuos, bucketCrews, mirrorNpcs,
+   singerNpcs, floorCollectibles].forEach(arr => cut(arr, e => e.row <= E));
+  cut(moshPits, m => m.row - 1 <= E);
+  cut(syncSquads, s => s.baseRow - 1 <= E);
+  cut(friendRows, fr => Math.min(fr.row, fr.row - fr.dir * (fr.length - 1)) <= E);
+  Array.from(specialTiles.keys()).forEach(k => { if (+k.split(',')[1] <= E) specialTiles.delete(k); });
+}
+
+/* --- Consultas que usa el juego --------------------------------------- */
+function finaleInZone(r) { return finaleState.active && r <= finaleState.endRow; }
+function finaleNpcMinRow() { return finaleState.active ? finaleState.endRow + 1 : GOAL_ROW; }
+function finaleBlocksCell(c, r) {
+  const f = finaleState;
+  return f.active && f.barrierUp && gameMode === 'level' && r === f.barrierRow;
+}
+
+/* Cámara: suaviza (smooth-max) para que se detenga sin corte seco al entrar al tramo final. */
+function finaleCamRow(raw, off) {
+  const f = finaleState;
+  if (!f.active || gameMode !== 'level') return raw;
+  const k = f.cfg.camSoft, hold = f.endRow + off, d = (raw - hold) * k;
+  return hold + (d > 30 ? d : Math.log1p(Math.exp(d))) / k;
+}
+
+/* --- Lógica del desafío ------------------------------------------------ */
+function finaleCheckEntry() {
+  const f = finaleState;
+  if (!f.active || f.phase !== 'armed' || player.row > f.endRow) return;
+  const c = f.cfg;
+  if (c.challenge) {
+    f.phase = 'ready'; f.readyBeats = c.readyBeats;
+    showToast('🎯 FOLLOW THE LIGHTS — STEP ON THE BEAT', stage.primary);
+  } else if (f.barrierUp) {
+    f.phase = 'wait'; f.wait = c.barrierBeats;
+    showToast('GATE LOCKED — HOLD THE GROOVE', stage.primary);
+  } else {
+    f.phase = 'done';
+  }
+}
+
+function finalePick(fromC, fromR) {
+  const f = finaleState, minR = f.barrierRow + 1, maxR = f.endRow;
+  const ok = ([dc, dr]) => {
+    const c = fromC + dc, r = fromR + dr;
+    return c >= 0 && c < COLS && r >= minR && r <= maxR && !isCellBlockedByNpc(c, r);
+  };
+  const ups = [[0, -1], [0, -1], [-1, -1], [1, -1]].filter(ok);
+  const lats = [[-1, 0], [1, 0]].filter(ok);
+  let pool = Math.random() < f.cfg.lateral ? (lats.length ? lats : ups) : (ups.length ? ups : lats);
+  if (!pool.length) pool = [[0, 1], [-1, 1], [1, 1]].filter(ok);
+  if (!pool.length) return null;
+  const [dc, dr] = pool[Math.floor(Math.random() * pool.length)];
+  return { col: fromC + dc, row: fromR + dr };
+}
+
+function finaleLightNext() {
+  const f = finaleState;
+  if (f.slotIdx >= f.cfg.steps) { finaleEndRound(); return; }
+  let t = null;
+  const n = f.next;
+  if (n && Math.abs(n.col - player.col) <= 1 && Math.abs(n.row - player.row) <= 1
+      && !(n.col === player.col && n.row === player.row) && !isCellBlockedByNpc(n.col, n.row)) {
+    t = { col: n.col, row: n.row };
+  } else {
+    t = finalePick(player.col, player.row);
+  }
+  if (!t) { f.slot = null; return; }
+  f.slotIdx++;
+  const nowT = performance.now();
+  f.slot = {
+    col: t.col, row: t.row, fromCol: player.col, fromRow: player.row,
+    beatsLeft: f.cfg.cadence, litAt: nowT, expireAt: nowT + f.cfg.cadence * beatIntervalMs, done: false
+  };
+  f.next = finalePick(t.col, t.row);
+}
+
+function finaleResolve(hit, label, perfect) {
+  const f = finaleState, s = f.slot;
+  if (!s || s.done) return;
+  s.done = true;
+  const color = hit ? (perfect ? '#fee440' : '#00f5d4') : '#ff2a55';
+  f.flashes.push({ col: s.col, row: s.row, color, text: label, at: performance.now() });
+  if (hit) {
+    f.hits++; if (perfect) f.perfects++;
+    spawnParticles(s.col, s.row, color, perfect ? 12 : 8);
+    audio.playSfx(true, perfect ? 1.3 : 1.1);
+  } else {
+    f.misses++;
+    player.vibe -= f.cfg.missVibe * (1 - accFx('offBeatReduction'));
+    screenShake = Math.max(screenShake, 4);
+    audio.playSfx(false, 0.9);
+    updateHUD();
+    if (player.vibe <= 0) handlePlayerDeath('You ran out of hydration on the dancefloor!');
+  }
+}
+
+function finaleEndRound() {
+  const f = finaleState, c = f.cfg;
+  f.slot = null; f.next = null;
+  if (f.hits >= c.required) { finaleOpen('clear'); return; }
+  f.round++;
+  if (f.round >= c.maxRounds) { finaleOpen('mercy'); return; }
+  f.slotIdx = 0; f.hits = 0; f.perfects = 0; f.misses = 0;
+  f.phase = 'ready'; f.readyBeats = c.readyBeats;
+  showToast(`AGAIN! NEED ${c.required}/${c.steps}`, '#ff6b00');
+}
+
+function finaleOpen(kind) {
+  const f = finaleState, c = f.cfg;
+  f.phase = 'done'; f.slot = null; f.next = null;
+  if (f.barrierUp) { f.barrierUp = false; f.openAt = performance.now(); }
+  for (let col = 0; col < COLS; col++) spawnParticles(col, f.barrierRow, stage.primary, 6);
+  if (kind === 'clear') {
+    const gain = f.hits * c.reward.score + f.perfects * c.reward.perfectScore;
+    stats.score += gain;
+    player.vibe = Math.min(100, player.vibe + c.reward.vibe);
+    showToast(`✔ FINALE CLEAR! +${gain}`, '#fee440');
+    audio.playSfx(true, 1.5);
+  } else if (kind === 'mercy') {
+    showToast('THE CROWD LETS YOU THROUGH', '#00f5d4');
+    audio.playSfx(true, 1.0);
+  } else {
+    showToast('GATE OPEN — GO!', '#00f5d4');
+    audio.playSfx(true, 1.2);
+  }
+  screenShake = Math.max(screenShake, 8);
+  updateHUD();
+}
+
+/* Se llama en cada beat (desde onBeat). */
+function finaleOnBeat() {
+  const f = finaleState;
+  if (!f.active || gameMode !== 'level') return;
+  finaleCheckEntry();
+  if (f.phase === 'wait') { if (--f.wait <= 0) finaleOpen('timed'); return; }
+  if (f.phase === 'ready') {
+    if (--f.readyBeats <= 0) { f.phase = 'running'; f.slotIdx = 0; f.slot = null; finaleLightNext(); }
+    return;
+  }
+  if (f.phase !== 'running') return;
+  if (player.row > f.endRow) { f.slot = null; f.next = null; return; }
+  const s = f.slot;
+  if (s && !s.done && --s.beatsLeft <= 0) finaleResolve(false, 'MISS');
+  if (!isPlaying) return;
+  if (!f.slot || f.slot.done) finaleLightNext();
+}
+
+/* Se llama después de cada movimiento válido del jugador. */
+function finaleOnPlayerMove(stepsTaken, isPerfect) {
+  const f = finaleState;
+  if (!f.active || gameMode !== 'level') return;
+  finaleCheckEntry();
+  if (f.phase !== 'running') return;
+  const s = f.slot;
+  if (!s || s.done) return;
+  const visited = [{ col: player.col, row: player.row }];
+  if (stepsTaken > 1 && player.trail.length) {
+    const t = player.trail[player.trail.length - 1];
+    visited.push({ col: t.x, row: t.y });
+  }
+  const hit = visited.some(v => v.col === s.col && v.row === s.row);
+  if (hit) finaleResolve(true, isPerfect ? 'PERFECT' : 'GOOD', isPerfect);
+  else finaleResolve(false, 'WRONG WAY');
+}
+
+/* --- Dibujo: arena, barrera, casilla iluminada, siguiente y resultados --- */
+function drawFinaleOverlay(now) {
+  const f = finaleState;
+  if (!f.active || gameMode !== 'level' || cameraIntro.active) return;
+  const c = f.cfg, E = f.endRow, B = f.barrierRow;
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+  const beatP = clamp01(1 - (now - lastBeatTime) / Math.max(1, beatIntervalMs));
+  const quad = (c0, r0, c1, r1) => {
+    const a = P(c0, r0), b = P(c1, r0), d = P(c1, r1), e = P(c0, r1);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(d.x, d.y); ctx.lineTo(e.x, e.y); ctx.closePath();
+    return a;
+  };
+  const line = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
+  ctx.save();
+  ctx.lineCap = 'round';
+
+  /* 1) Arena: rejilla tipo pista de baile entre la entrada y la barrera */
+  const arenaA = quad(0, B + 1, COLS, E + 1);
+  ctx.fillStyle = srRgba(stage.primary, 0.05 + 0.07 * beatP);
+  ctx.fill();
+  ctx.strokeStyle = srRgba(stage.primary, 0.16);
+  ctx.lineWidth = Math.max(1, 1.4 * arenaA.scale);
+  for (let cc = 1; cc < COLS; cc++) { const a = P(cc, B + 1), b = P(cc, E + 1); line(a.x, a.y, b.x, b.y); }
+  for (let r = B + 2; r <= E; r++) { const a = P(0, r), b = P(COLS, r); line(a.x, a.y, b.x, b.y); }
+  if (f.phase === 'armed') {
+    const a = P(0, E + 1), b = P(COLS, E + 1);
+    ctx.strokeStyle = srRgba(stage.primary, 0.55 + 0.35 * pulse);
+    ctx.shadowBlur = 14 * a.scale; ctx.shadowColor = stage.primary;
+    ctx.lineWidth = Math.max(2, 3.2 * a.scale);
+    line(a.x, a.y, b.x, b.y);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = srRgba('#ffffff', 0.85);
+    ctx.font = `900 ${Math.max(10, 13 * a.scale)}px system-ui`;
+    ctx.textAlign = 'center';
+    ctx.fillText('FINALE', (a.x + b.x) / 2, a.y - 6 * a.scale);
+  }
+
+  /* 2) Barrera de energía */
+  const openT = f.barrierUp ? 0 : clamp01((now - f.openAt) / 650);
+  if (f.barrierUp || (f.openAt && openT < 1)) {
+    const prog = c.challenge ? clamp01(f.hits / c.required) : (f.phase === 'wait' ? 1 - f.wait / c.barrierBeats : 0);
+    const A = (1 - 0.55 * prog) * (1 - openT);
+    const col = openT > 0 ? '#00f5d4' : '#ff2a55';
+    quad(0, B, COLS, B + 1);
+    ctx.fillStyle = srRgba(col, (0.14 + 0.10 * pulse) * (1 - openT));
+    ctx.fill();
+    const L = P(0, B + 0.5), R = P(COLS, B + 0.5);
+    const hPx = 190 * L.scale * (1 - openT * openT);
+    const grad = ctx.createLinearGradient(0, L.y - hPx, 0, L.y);
+    grad.addColorStop(0, srRgba(col, 0));
+    grad.addColorStop(0.55, srRgba(col, 0.28 * A));
+    grad.addColorStop(1, srRgba(col, 0.55 * A));
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.moveTo(L.x, L.y); ctx.lineTo(R.x, R.y); ctx.lineTo(R.x, R.y - hPx); ctx.lineTo(L.x, L.y - hPx); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 12 * L.scale; ctx.shadowColor = col;
+    ctx.strokeStyle = srRgba(col, 0.75 * A);
+    ctx.lineWidth = Math.max(1.5, 2.6 * L.scale);
+    for (let cc = 0; cc <= COLS; cc++) { const p = P(cc, B + 0.5); line(p.x, p.y, p.x, p.y - hPx); }
+    for (let k = 0; k < 3; k++) {
+      const y = L.y - hPx * ((now * 0.0005 + k / 3) % 1);
+      ctx.strokeStyle = srRgba(col, 0.45 * A);
+      line(L.x, y, R.x, y);
+    }
+    ctx.strokeStyle = srRgba(col, 0.95 * A); ctx.lineWidth = Math.max(2, 3.4 * L.scale);
+    line(L.x, L.y - hPx, R.x, R.y - hPx);
+    ctx.shadowBlur = 0;
+    let label = '';
+    if (f.barrierUp) {
+      label = f.phase === 'running' ? `HITS ${f.hits}/${c.required}  •  STEP ${Math.min(f.slotIdx, c.steps)}/${c.steps}`
+        : f.phase === 'ready' ? 'GET READY'
+        : f.phase === 'wait' ? `OPENS IN ${f.wait}`
+        : '🔒 LOCKED';
+    }
+    if (label) {
+      ctx.fillStyle = srRgba('#ffffff', 0.92 * (1 - openT));
+      ctx.font = `900 ${Math.max(11, 15 * L.scale)}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.fillText(label, (L.x + R.x) / 2, L.y - hPx - 8 * L.scale);
+    }
+  }
+
+  /* 3) Casilla iluminada (objetivo), siguiente tenue y flecha de dirección */
+  if (f.phase === 'running' && f.slot && !f.slot.done) {
+    const s = f.slot, GOLD = '#fee440';
+    if (f.next) {
+      const a = quad(f.next.col + 0.14, f.next.row + 0.14, f.next.col + 0.86, f.next.row + 0.86);
+      ctx.fillStyle = srRgba(GOLD, 0.10); ctx.fill();
+      ctx.strokeStyle = srRgba(GOLD, 0.5); ctx.lineWidth = Math.max(1, 1.6 * a.scale);
+      ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    const p = clamp01((now - s.litAt) / Math.max(1, s.expireAt - s.litAt));
+    const a = quad(s.col + 0.06, s.row + 0.06, s.col + 0.94, s.row + 0.94);
+    ctx.shadowBlur = 24 * a.scale; ctx.shadowColor = GOLD;
+    ctx.fillStyle = srRgba(GOLD, 0.30 + 0.18 * pulse); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = srRgba('#ffffff', 0.95); ctx.lineWidth = Math.max(1.5, 2.6 * a.scale); ctx.stroke();
+    const ins = 0.06 + p * 0.36;
+    quad(s.col + ins, s.row + ins, s.col + 1 - ins, s.row + 1 - ins);
+    ctx.strokeStyle = srRgba(GOLD, 0.95); ctx.lineWidth = Math.max(1.5, 2.2 * a.scale); ctx.stroke();
+    const o = P(s.fromCol + 0.5, s.fromRow + 0.5), q = P(s.col + 0.5, s.row + 0.5);
+    const ang = Math.atan2(q.y - o.y, q.x - o.x), sz = 15 * q.scale + 3;
+    ctx.beginPath();
+    ctx.moveTo(q.x + Math.cos(ang) * sz, q.y + Math.sin(ang) * sz * 0.8);
+    ctx.lineTo(q.x + Math.cos(ang + 2.5) * sz, q.y + Math.sin(ang + 2.5) * sz * 0.8);
+    ctx.lineTo(q.x + Math.cos(ang - 2.5) * sz, q.y + Math.sin(ang - 2.5) * sz * 0.8);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(6,6,12,0.85)'; ctx.fill();
+    ctx.strokeStyle = GOLD; ctx.lineWidth = Math.max(1.5, 2 * q.scale); ctx.stroke();
+  }
+
+  /* 4) Resultados de cada paso (aro que se expande + texto) */
+  for (let i = f.flashes.length - 1; i >= 0; i--) {
+    const fl = f.flashes[i], age = now - fl.at;
+    if (age > 700) { f.flashes.splice(i, 1); continue; }
+    const t = age / 700, q = P(fl.col + 0.5, fl.row + 0.5);
+    ctx.globalAlpha = 1 - t;
+    ctx.strokeStyle = fl.color; ctx.lineWidth = Math.max(1.5, 3 * q.scale);
+    ctx.beginPath(); ctx.arc(q.x, q.y, (10 + 30 * t) * q.scale, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = fl.color; ctx.font = `900 ${Math.max(10, 13 * q.scale)}px system-ui`; ctx.textAlign = 'center';
+    ctx.fillText(fl.text, q.x, q.y - (22 + 26 * t) * q.scale);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
 
 /* ---------------------------------------------------------------------
    POBLACIÓN GLOBAL — se aplica a TODOS los niveles (menos los de boss)
