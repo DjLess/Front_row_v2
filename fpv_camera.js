@@ -1,16 +1,16 @@
 /* =========================================================================
-   FPV_CAM — Cámara en primera persona (control táctil para el pulgar izquierdo)
+   FPV_CAM — Cámara en primera persona (overlay táctil en la mitad superior)
    -------------------------------------------------------------------------
-   · Un botón casi invisible en el HUD (zona del pulgar izquierdo).
-   · Mantenerlo presionado > 1 s activa la vista en primera persona desde el jugador.
-   · Mientras siga presionado la cámara queda activa; arrastrando ese mismo dedo
-     (o un segundo dedo sobre el área de juego) se apunta libremente en cualquier dirección.
+   · Un rectángulo invisible cubre la mitad superior de la pantalla y funciona como botón.
+   · Mientras se mantenga pulsado (sin temporizador) la vista en primera persona está activa;
+     arrastrando ese mismo dedo se apunta libremente en cualquier dirección.
    · Al soltar, vuelve la vista normal.
+   · La mitad inferior queda libre: el jugador se mueve con sus controles normales y el
+     sentido del movimiento NO depende de hacia dónde apunte la cámara.
    · Se habilita/deshabilita con un toggle en el menú (se guarda en localStorage).
 
-   Archivo NUEVO: no modifica sprites ni funciones existentes. Se conecta con el juego
-   mediante window.FPV_BRIDGE (definido en index.html) y una llamada FPV_CAM.draw(now)
-   al final del render del nivel.
+   No modifica sprites ni index.html. Se conecta con el juego mediante window.FPV_BRIDGE
+   (definido en index.html) y una llamada FPV_CAM.draw(now) al final del render del nivel.
 
    Ajustes rápidos: ver CONFIG más abajo.
    ========================================================================= */
@@ -18,7 +18,8 @@
   'use strict';
 
   const CONFIG = {
-    holdMs: 1000,            // tiempo de presión para activar
+    useGameRender: true,     // proyectar el render real del juego (escenario y efectos 3D) al frente
+    panelFov: 1.9,           // ancho del panel del juego (en múltiplos de la focal)
     lookSens: 0.0085,        // radianes por píxel arrastrado
     pitchLimit: 0.95,        // límite de mirar arriba/abajo (rad)
     eyeHeight: 1.55,         // altura de los ojos (1 casilla = 1 unidad)
@@ -26,10 +27,9 @@
     ceilingHeight: 5.6,
     viewDistance: 26,        // casillas visibles
     storageKey: 'rotc_fpv_enabled',
-    // Control en el HUD (casi invisible)
-    btnSize: 84,
-    btnIdleAlpha: 0.07,
-    btnChargeAlpha: 0.16
+    // Overlay invisible (mitad superior de la pantalla)
+    overlayTopVh: 12,        // borde superior del overlay en % de la pantalla (deja libres pausa, menú y barras)
+    overlayBottomVh: 50      // borde inferior del overlay (la mitad de la pantalla)
   };
 
   const FPV = {
@@ -60,27 +60,18 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   /* ------------------------------ UI (inyectada) ------------------------------ */
-  let btn = null, ring = null, menuBtn = null;
-  let holdTimer = 0, holdStart = 0, holdPointer = null, lastX = 0, lastY = 0;
-  let lookTouchId = null, lookTouchX = 0, lookTouchY = 0;
+  let btn = null, menuBtn = null;
+  let holdPointer = null, lastX = 0, lastY = 0;
 
   function injectStyle() {
     if (document.getElementById('fpvStyle')) return;
     const st = document.createElement('style');
     st.id = 'fpvStyle';
     st.textContent = `
-#fpvHold{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(22vh + env(safe-area-inset-bottom));
-width:${CONFIG.btnSize}px;height:${CONFIG.btnSize}px;border-radius:50%;z-index:31;display:none;
-pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
--webkit-tap-highlight-color:transparent;background:rgba(255,255,255,0.03);
-border:1.5px solid rgba(255,255,255,${CONFIG.btnIdleAlpha + 0.03});opacity:1;outline:none;padding:0;
-display:none;align-items:center;justify-content:center;color:#fff;font-size:26px;}
-#fpvHold .fpv-eye{opacity:${CONFIG.btnIdleAlpha + 0.04};pointer-events:none;filter:grayscale(1);}
-#fpvHold .fpv-ring{position:absolute;inset:-3px;border-radius:50%;pointer-events:none;opacity:0;
--webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);}
-#fpvHold.fpv-on{display:flex;}
-#fpvHold.fpv-charging .fpv-ring,#fpvHold.fpv-active .fpv-ring{opacity:${CONFIG.btnChargeAlpha};}
-#fpvHold.fpv-active{background:rgba(255,255,255,0.05);}
+#fpvHold{position:fixed;left:0;right:0;top:${CONFIG.overlayTopVh}vh;height:${CONFIG.overlayBottomVh - CONFIG.overlayTopVh}vh;z-index:-1;
+display:none;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+-webkit-tap-highlight-color:transparent;background:transparent;border:0;outline:none;padding:0;margin:0;border-radius:0;}
+#fpvHold.fpv-on{display:block;}
 #fpvToggleBtn.fpv-is-on{box-shadow:0 0 0 1.5px rgba(0,245,212,.55) inset;}
 `;
     document.head.appendChild(st);
@@ -88,14 +79,13 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
 
   function buildControl() {
     if (btn) return;
-    btn = document.createElement('button');
+    btn = document.createElement('div');
     btn.id = 'fpvHold';
-    btn.type = 'button';
     btn.setAttribute('data-hud-id', 'btn-fpv');
     btn.setAttribute('aria-label', 'First-person camera (hold)');
-    btn.innerHTML = '<span class="fpv-eye">👁</span><span class="fpv-ring"></span>';
-    ring = btn.querySelector('.fpv-ring');
-    (document.getElementById('hud') || document.body).appendChild(btn);
+    const hud = document.getElementById('hud');
+    if (!hud) btn.style.zIndex = '5';
+    (hud || document.body).appendChild(btn);
 
     btn.addEventListener('contextmenu', e => e.preventDefault());
     btn.addEventListener('pointerdown', onDown);
@@ -141,32 +131,17 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     if (!btn) return;
     const show = FPV.enabled && canUse();
     btn.classList.toggle('fpv-on', show);
-    if (!show && (FPV.active || FPV.charging)) deactivate();
+    if (!show && FPV.active) deactivate();
   }
 
-  /* ------------------------------ control del botón ------------------------------ */
-  function setRing(p) {
-    if (!ring) return;
-    const deg = Math.round(clamp(p, 0, 1) * 360);
-    ring.style.background = `conic-gradient(#fff ${deg}deg, rgba(255,255,255,0.25) ${deg}deg)`;
-  }
-
+  /* ------------------------------ control del overlay ------------------------------ */
   function onDown(e) {
     if (!FPV.enabled || !canUse() || holdPointer !== null) return;
     e.preventDefault();
     holdPointer = e.pointerId;
     try { btn.setPointerCapture(e.pointerId); } catch (err) {}
     lastX = e.clientX; lastY = e.clientY;
-    holdStart = performance.now();
-    FPV.charging = true;
-    btn.classList.add('fpv-charging');
-    setRing(0);
-    clearInterval(holdTimer);
-    holdTimer = setInterval(() => {
-      const p = (performance.now() - holdStart) / CONFIG.holdMs;
-      if (!FPV.active) setRing(p);
-      if (p >= 1 && !FPV.active) activate();
-    }, 30);
+    activate();
   }
 
   function onMove(e) {
@@ -187,20 +162,16 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     FPV.charging = false;
     FPV.yaw = 0;
     FPV.pitch = 0;
-    setRing(1);
-    btn.classList.add('fpv-active');
+    if (btn) btn.classList.add('fpv-active');
     try { if (navigator.vibrate) navigator.vibrate(14); } catch (e) {}
   }
 
   function deactivate() {
-    clearInterval(holdTimer);
-    holdTimer = 0;
     if (holdPointer !== null && btn) { try { btn.releasePointerCapture(holdPointer); } catch (e) {} }
     holdPointer = null;
-    lookTouchId = null;
     FPV.active = false;
     FPV.charging = false;
-    if (btn) { btn.classList.remove('fpv-active', 'fpv-charging'); setRing(0); }
+    if (btn) btn.classList.remove('fpv-active');
   }
   FPV.deactivate = deactivate;
 
@@ -211,27 +182,42 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     FPV.pitch = clamp(FPV.pitch - dy * CONFIG.lookSens, -CONFIG.pitchLimit, CONFIG.pitchLimit);
   }
 
-  /* Mientras la cámara está activa, un segundo dedo sobre el área de juego también apunta
-     (y NO mueve al jugador). Se intercepta en fase de captura, antes de los handlers del juego. */
-  function installCanvasLook() {
+  /* Mientras el dedo del overlay está apoyado, el juego (touches[0]) tomaría ESE dedo como inicio
+     del swipe de movimiento y la dirección saldría mal. Aquí se le entregan al juego solo los dedos
+     que están sobre el canvas, y se replica el cálculo del swipe (resolveSwipeVector) para poder
+     dibujar la previsualización del movimiento en la vista FPV. No altera index.html. */
+  const aim = { active: false, sx: 0, sy: 0, dx: 0, dy: 0 };
+  function resolveSwipe(dx, dy) {
+    if (Math.hypot(dx, dy) < 22) return { dx: 0, dy: 0 };
+    if (Math.min(Math.abs(dx), Math.abs(dy)) >= Math.max(Math.abs(dx), Math.abs(dy)) * 0.414) return { dx: dx > 0 ? 1 : -1, dy: dy > 0 ? 1 : -1 };
+    if (Math.abs(dx) > Math.abs(dy)) return { dx: dx > 0 ? 1 : -1, dy: 0 };
+    return { dx: 0, dy: dy > 0 ? 1 : -1 };
+  }
+  function installMoveGuard() {
     const canvas = document.getElementById('gameCanvas');
     if (!canvas) return;
-    const swallow = e => { if (FPV.active && e.target === canvas) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); return true; } return false; };
+    const own = e => Array.prototype.filter.call(e.touches, t => t.target === canvas);
+    const filterTouches = (e, list) => {
+      if (list.length === e.touches.length) return;
+      try { Object.defineProperty(e, 'touches', { value: list, configurable: true }); } catch (err) {}
+    };
+    const opt = { capture: true, passive: true };
     window.addEventListener('touchstart', e => {
-      if (!swallow(e)) return;
-      const t = e.changedTouches[0];
-      lookTouchId = t.identifier; lookTouchX = t.clientX; lookTouchY = t.clientY;
-    }, { capture: true, passive: false });
+      if (e.target !== canvas) return;
+      const list = own(e); filterTouches(e, list);
+      const t = list[0]; if (!t) return;
+      aim.active = true; aim.sx = t.clientX; aim.sy = t.clientY; aim.dx = 0; aim.dy = 0;
+    }, opt);
     window.addEventListener('touchmove', e => {
-      if (!swallow(e)) return;
-      for (const t of e.changedTouches) {
-        if (t.identifier !== lookTouchId) continue;
-        look(t.clientX - lookTouchX, t.clientY - lookTouchY);
-        lookTouchX = t.clientX; lookTouchY = t.clientY;
-      }
-    }, { capture: true, passive: false });
-    window.addEventListener('touchend', e => { if (swallow(e)) lookTouchId = null; }, { capture: true, passive: false });
-    window.addEventListener('touchcancel', e => { if (swallow(e)) lookTouchId = null; }, { capture: true, passive: false });
+      if (e.target !== canvas) return;
+      const list = own(e); filterTouches(e, list);
+      const t = list[0]; if (!t || !aim.active) return;
+      const vec = resolveSwipe(t.clientX - aim.sx, t.clientY - aim.sy);
+      aim.dx = vec.dx; aim.dy = vec.dy;
+    }, opt);
+    const end = e => { if (e.target === canvas) { filterTouches(e, own(e)); aim.active = false; } };
+    window.addEventListener('touchend', end, opt);
+    window.addEventListener('touchcancel', end, opt);
   }
 
   /* ------------------------------ proyección 3D ------------------------------ */
@@ -295,6 +281,49 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     return a > 0 ? 'left' : 'right';
   }
 
+
+  /* ---- Render real del juego: captura del fondo del escenario y de los efectos frontales ---- */
+  const bd = document.createElement('canvas'), fr = document.createElement('canvas'), tmp = document.createElement('canvas');
+  const bdc = bd.getContext('2d'), frc = fr.getContext('2d'), tmc = tmp.getContext('2d');
+  let bdReady = false, frReady = false;
+  function snap(dst, dctx, src) {
+    if (dst.width !== src.width || dst.height !== src.height) { dst.width = src.width; dst.height = src.height; }
+    dctx.setTransform(1, 0, 0, 1, 0, 0);
+    dctx.globalCompositeOperation = 'copy';
+    dctx.drawImage(src, 0, 0);
+    dctx.globalCompositeOperation = 'source-over';
+  }
+  FPV.captureBackdrop = function (src) { if (!FPV.active || !CONFIG.useGameRender) return; snap(bd, bdc, src); bdReady = true; };
+  FPV.wantFront = function () { return !!(FPV.active && CONFIG.useGameRender); };
+  FPV.isolateFront = function (ctx, src, drawFn) {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, src.width, src.height); ctx.restore();
+    drawFn();
+    snap(fr, frc, src); frReady = true;
+  };
+  // Dibuja una capa capturada como panel frontal, anclado al horizonte y girando con el yaw (bordes difuminados)
+  function drawGameLayer(ctx, layer, cropH, fadeBottom, info) {
+    const dpr = layer.width / W;
+    const widthPx = F * CONFIG.panelFov, s = widthPx / W;
+    const dstX = cx - widthPx / 2 - FPV.yaw * F;
+    if (dstX > W || dstX + widthPx < 0) return;
+    const srcH = Math.min(layer.height, Math.round(cropH * dpr)), dstH = (srcH / dpr) * s;
+    const dstY = (cy + Math.tan(FPV.pitch) * F) - info.horizonY * s;
+    const q = Math.min(2, dpr), tw = Math.max(2, Math.round(widthPx * q)), th = Math.max(2, Math.round(dstH * q));
+    if (tmp.width !== tw || tmp.height !== th) { tmp.width = tw; tmp.height = th; }
+    tmc.setTransform(1, 0, 0, 1, 0, 0); tmc.globalCompositeOperation = 'source-over'; tmc.clearRect(0, 0, tw, th);
+    tmc.drawImage(layer, 0, 0, layer.width, srcH, 0, 0, tw, th);
+    tmc.globalCompositeOperation = 'destination-in';
+    let g = tmc.createLinearGradient(0, 0, tw, 0);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.16, 'rgba(0,0,0,1)'); g.addColorStop(0.84, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    tmc.fillStyle = g; tmc.fillRect(0, 0, tw, th);
+    if (fadeBottom) {
+      g = tmc.createLinearGradient(0, 0, 0, th);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.86, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      tmc.fillStyle = g; tmc.fillRect(0, 0, tw, th);
+    }
+    ctx.drawImage(tmp, dstX, dstY, widthPx, dstH);
+  }
+
   /* ---- helpers de dibujo 3D ---- */
   function projPt(x, y, z) {
     const c = toCam(x, y, z, { X: 0, Y: 0, D: 0 });
@@ -318,11 +347,61 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     ctx.fillStyle = rgb(col, alpha);
     ctx.beginPath(); ctx.moveTo(a.x - wt, a.y); ctx.lineTo(a.x + wt, a.y); ctx.lineTo(b.x + wb, b.y); ctx.lineTo(b.x - wb, b.y); ctx.closePath(); ctx.fill();
   }
+  /* Previsualización del swipe de movimiento (equivalente a drawSwipeAimOverlay25 del juego).
+     El movimiento es por casillas del mapa: no depende de hacia dónde apunte la cámara. */
+  const AIM_DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+  function drawAimPreview(ctx, v, b, now) {
+    if (!aim.active) return;
+    const px = v.px, py = v.py;
+    if (aim.dx === 0 && aim.dy === 0) {                           // sin dirección aún: 8 puntos alrededor
+      ctx.save(); ctx.fillStyle = 'rgba(0,245,212,0.52)';
+      for (const [dx, dy] of AIM_DIRS) {
+        const n = Math.hypot(dx, dy), q = projPt(px + dx / n * 0.7, py + dy / n * 0.7, 0.03);
+        if (q) { ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1.5, F / q.D * 0.07), 0, Math.PI * 2); ctx.fill(); }
+      }
+      ctx.restore(); return;
+    }
+    const maxRow = v.TOTAL_ROWS - 4 + 1;                          // START_ROW + 1 (límite inferior de la pista)
+    const subs = b.subwoofers();
+    const nc = clamp(v.col + aim.dx, 0, v.COLS - 1), nr = clamp(v.row + aim.dy, v.GOAL_ROW, maxRow);
+    const out = nc === v.col && nr === v.row;
+    const blocked = out || !!b.npcAt(nc, nr) || subs.some(s => s.col === nc && s.row === nr);
+    const col = blocked ? '#ff2a55' : '#00f5d4';
+    const tc = out ? { x: px + aim.dx * 0.9, y: py + aim.dy * 0.9 } : { x: nc + 0.5, y: nr + 0.5 };
+    ctx.save();
+    if (!out) {                                                    // casilla destino
+      const c0 = projPt(nc + 0.5, nr + 0.5, 0), k = c0 ? F / c0.D : 20;
+      if (polyPath(ctx, [[nc + 0.06, nr + 0.06, 0.02], [nc + 0.94, nr + 0.06, 0.02], [nc + 0.94, nr + 0.94, 0.02], [nc + 0.06, nr + 0.94, 0.02]])) {
+        ctx.shadowBlur = 18; ctx.shadowColor = col;
+        ctx.fillStyle = col; ctx.globalAlpha = 0.30 + Math.sin(now * 0.012) * 0.05; ctx.fill();
+        ctx.shadowBlur = 0; ctx.strokeStyle = col; ctx.globalAlpha = 0.95; ctx.lineWidth = Math.max(1.5, k * 0.04); ctx.stroke();
+      }
+      if (blocked) {                                               // X sobre la casilla bloqueada
+        const a = projPt(nc + 0.2, nr + 0.2, 0.03), b2 = projPt(nc + 0.8, nr + 0.8, 0.03), c = projPt(nc + 0.8, nr + 0.2, 0.03), d = projPt(nc + 0.2, nr + 0.8, 0.03);
+        if (a && b2 && c && d) {
+          ctx.globalAlpha = 1; ctx.strokeStyle = '#ff2a55'; ctx.lineWidth = Math.max(2, k * 0.05);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b2.x, b2.y); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+        }
+      }
+    }
+    const n = Math.hypot(aim.dx, aim.dy);                          // flecha desde el jugador hacia la casilla
+    const p0 = projPt(px + aim.dx / n * 0.35, py + aim.dy / n * 0.35, 0.05), p1 = projPt(tc.x, tc.y, 0.05);
+    if (p0 && p1) {
+      const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x), hl = Math.max(8, F / p1.D * 0.22);
+      ctx.globalAlpha = 0.95; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.shadowBlur = 12; ctx.shadowColor = col;
+      ctx.lineWidth = Math.max(2, F / p1.D * 0.08); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p1.x - hl * Math.cos(ang - Math.PI / 6), p1.y - hl * Math.sin(ang - Math.PI / 6));
+      ctx.lineTo(p1.x - hl * Math.cos(ang + Math.PI / 6), p1.y - hl * Math.sin(ang + Math.PI / 6)); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
   const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const OUTDOOR_RENDERERS = { afterlife: 1, temple: 1 };
 
   /* ------------------------------ render principal ------------------------------ */
-  FPV.draw = function (now) {
+  const drawFPV = function (now) {
     const b = bridge();
     if (!FPV.active || !b) return;
     if (!b.canUse()) { deactivate(); return; }
@@ -347,9 +426,11 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     const outdoor = !!OUTDOOR_RENDERERS[st.renderer];
     const hallL = -2.4, hallR = COLS + 2.4, EAVE = 5.7, RIDGE = 7.25, MEZZ = 2.75;
     const STAGE_DIST = 24;
-    const y0 = Math.max(0, ey - STAGE_DIST);                    // plano del escenario (siempre a la vista)
+    const y0 = Math.max(v.GOAL_ROW, ey - STAGE_DIST);          // borde frontal de la tarima (la línea naranja cuando estás cerca)
     const rowNear = Math.min(v.TOTAL_ROWS, Math.ceil(ey + 26));
     const r0 = Math.floor(y0);
+    const rH = Math.floor(y0 - 4);                               // la nave llega hasta el fondo de la tarima
+    const DH = 1.1;                                              // altura de la tarima
     const hy = cy + Math.tan(FPV.pitch) * F;                     // horizonte en pantalla
 
     ctx.save();
@@ -392,7 +473,7 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     }
 
     /* ===== Nave: paredes, techo a dos aguas, pasillos laterales ===== */
-    for (let r = r0; r < rowNear; r++) {
+    for (let r = rH; r < rowNear; r++) {
       const d = Math.hypot(xC - ex, r + 0.5 - ey);
       const t = fog(d);
       if (!outdoor) {
@@ -455,10 +536,10 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
 
     /* ===== Cerchas, columnas y mezzanine (nave industrial) ===== */
     if (!outdoor) {
-      const firstBay = Math.floor(r0 / 6) * 6;
+      const firstBay = Math.floor(rH / 6) * 6;
       ctx.lineCap = 'round';
       for (let r = firstBay; r <= rowNear; r += 6) {
-        if (r < y0) continue;
+        if (r < y0 - 4) continue;
         const dd = Math.hypot(xC - ex, r - ey), t = fog(dd), sc = Math.max(1, F / Math.max(dd, 1) * 0.14);
         ctx.strokeStyle = rgb(mix([36, 44, 60], fogC, t)); ctx.lineWidth = sc;
         seg(ctx, -2.15, r, 0, -2.15, r, EAVE); seg(ctx, COLS + 2.15, r, 0, COLS + 2.15, r, EAVE);
@@ -477,19 +558,36 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
       }
       // pasamanos del mezzanine
       ctx.strokeStyle = 'rgba(70,84,110,0.8)'; ctx.lineWidth = 2;
-      for (const xx of [-2.15, COLS + 2.15]) for (let r = r0; r < rowNear; r += 3) seg(ctx, xx, r, MEZZ, xx, Math.min(r + 3, rowNear), MEZZ);
+      for (const xx of [-2.15, COLS + 2.15]) for (let r = rH; r < rowNear; r += 3) seg(ctx, xx, r, MEZZ, xx, Math.min(r + 3, rowNear), MEZZ);
     }
 
-    /* ===== Escenario monumental (siempre visible) ===== */
+    /* ===== Tarima / escenario monumental (siempre visible) ===== */
     {
-      const yb = y0 - 3, wS = 9, dd = Math.max(1, ey - y0), t = clamp(fog(dd) * 0.5, 0, 0.45);
-      const dark = [8, 10, 16];
-      // cubierta y frente de la tarima
-      if (polyPath(ctx, [[xC - wS, yb, 0.57], [xC + wS, yb, 0.57], [xC + wS, y0, 0.57], [xC - wS, y0, 0.57]])) { ctx.fillStyle = rgb(mix(mix(bg, sec, 0.22), fogC, t)); ctx.fill(); }
-      if (polyPath(ctx, [[xC - wS, y0, 0], [xC + wS, y0, 0], [xC + wS, y0, 0.57], [xC - wS, y0, 0.57]])) { ctx.fillStyle = rgb(mix([9, 11, 16], fogC, t)); ctx.fill(); }
-      ctx.strokeStyle = rgb(pri, 0.95); ctx.lineWidth = 2.5; seg(ctx, xC - wS, y0, 0.57, xC + wS, y0, 0.57);
-      // pantalla LED gigante
-      if (polyPath(ctx, [[xC - 8, yb, 0.9], [xC + 8, yb, 0.9], [xC + 8, yb, 6.4], [xC - 8, yb, 6.4]])) {
+      const yb = y0 - 4, dd = Math.max(1, ey - y0), t = clamp(fog(dd) * 0.5, 0, 0.45);
+      const dark = [8, 10, 16], hl = hallL, hr = hallR;
+      // cubierta de la tarima: casillas LED que laten con el ritmo
+      for (let r = 0; r < 4; r++) {
+        for (let c = Math.ceil(hl); c < Math.floor(hr); c++) {
+          if (!polyPath(ctx, [[c, yb + r, DH], [c + 1, yb + r, DH], [c + 1, yb + r + 1, DH], [c, yb + r + 1, DH]])) continue;
+          const chk = ((c + r) & 1) === 0;
+          let base = mix(mix(bg, sec, 0.20), [255, 255, 255], pulse * (chk ? 0.10 : 0.04));
+          ctx.fillStyle = rgb(mix(chk ? mix(base, pri, 0.08) : base, fogC, t)); ctx.fill();
+          ctx.strokeStyle = rgb(mix(pri, fogC, t), 0.28); ctx.lineWidth = 1; ctx.stroke();
+        }
+      }
+      // frente de la tarima + tira LED del borde
+      if (polyPath(ctx, [[hl, y0, 0], [hr, y0, 0], [hr, y0, DH], [hl, y0, DH]])) { ctx.fillStyle = rgb(mix([9, 11, 16], fogC, t)); ctx.fill(); }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = rgb(pri, 0.25 + pulse * 0.2); ctx.lineWidth = 8; seg(ctx, hl, y0, DH, hr, y0, DH);
+      ctx.strokeStyle = rgb(pri, 0.95); ctx.lineWidth = 2.5; seg(ctx, hl, y0, DH, hr, y0, DH);
+      for (let c = Math.ceil(hl) + 1; c < hr; c += 2) { ctx.strokeStyle = rgb(PAL[c & 3], 0.55 + pulse * 0.35); ctx.lineWidth = 2; seg(ctx, c, y0, 0.15, c, y0, DH - 0.12); }
+      // líneas de luz sobre la cubierta
+      ctx.lineWidth = 2;
+      for (let k = 0; k < 4; k++) { ctx.strokeStyle = rgb(PAL[k % 3], 0.4 + pulse * 0.3); const xx = xC - 4.5 + k * 3; seg(ctx, xx, y0 - 0.2, DH + 0.02, xx, yb + 0.3, DH + 0.02); }
+      ctx.restore();
+      // pantalla LED gigante (al fondo, detrás de la tarima)
+      const ys = yb - 0.3, zs0 = DH + 0.25, zs1 = DH + 6.4;
+      if (polyPath(ctx, [[xC - 8, ys, zs0], [xC + 8, ys, zs0], [xC + 8, ys, zs1], [xC - 8, ys, zs1]])) {
         ctx.fillStyle = rgb(mix([4, 5, 9], fogC, t * 0.5)); ctx.fill();
         ctx.strokeStyle = rgb(mix(pri, [255, 255, 255], 0.15), 0.95); ctx.lineWidth = 3; ctx.stroke();
       }
@@ -497,28 +595,40 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
       for (let k = 0; k < 24; k++) {                              // ecualizador
         const hh = 0.5 + 4.6 * Math.abs(Math.sin(now * 0.0045 + k * 0.7)) * (0.6 + pulse * 0.5);
         const x1 = xC - 7.6 + k * (15.2 / 24), x2 = x1 + 15.2 / 24 * 0.72;
-        if (polyPath(ctx, [[x1, yb, 1.0], [x2, yb, 1.0], [x2, yb, 1.0 + hh], [x1, yb, 1.0 + hh]])) { ctx.fillStyle = rgb(PAL[k % 3], 0.55 + pulse * 0.25); ctx.fill(); }
+        if (polyPath(ctx, [[x1, ys, zs0 + 0.1], [x2, ys, zs0 + 0.1], [x2, ys, zs0 + 0.1 + hh], [x1, ys, zs0 + 0.1 + hh]])) { ctx.fillStyle = rgb(PAL[k % 3], 0.55 + pulse * 0.25); ctx.fill(); }
       }
-      // resplandor de la pantalla sobre la sala
-      const sp0 = projPt(xC, yb, 3.6);
-      if (sp0) {
+      const sp0 = projPt(xC, ys, DH + 3.6);
+      if (sp0) {                                                  // resplandor de la pantalla sobre el público
         const gr = ctx.createRadialGradient(sp0.x, sp0.y, 0, sp0.x, sp0.y, F * 1.4 / sp0.D * 8);
         gr.addColorStop(0, rgb(pri, 0.22 + pulse * 0.18)); gr.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
       }
       ctx.restore();
-      // torres laterales de LED
+      // torres laterales de LED (más allá del fondo de la nave)
       for (const sx of [xC - 9.8, xC + 9.8]) {
-        if (polyPath(ctx, [[sx - 0.7, yb + 0.5, 0], [sx + 0.7, yb + 0.5, 0], [sx + 0.7, yb + 0.5, 7.6], [sx - 0.7, yb + 0.5, 7.6]])) { ctx.fillStyle = rgb(mix(dark, fogC, t)); ctx.fill(); }
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgb(sec, 0.85); ctx.lineWidth = 3; seg(ctx, sx, yb + 0.45, 0.8, sx, yb + 0.45, 7.4); ctx.restore();
+        if (polyPath(ctx, [[sx - 0.7, ys - 0.3, 0], [sx + 0.7, ys - 0.3, 0], [sx + 0.7, ys - 0.3, 7.8], [sx - 0.7, ys - 0.3, 7.8]])) { ctx.fillStyle = rgb(mix(dark, fogC, t)); ctx.fill(); }
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgb(sec, 0.85); ctx.lineWidth = 3; seg(ctx, sx, ys - 0.35, 0.8, sx, ys - 0.35, 7.6); ctx.restore();
       }
       // truss superior con focos
-      ctx.strokeStyle = rgb(mix([40, 48, 64], fogC, t)); ctx.lineWidth = 4; seg(ctx, xC - 9.8, y0 - 1.2, 7.2, xC + 9.8, y0 - 1.2, 7.2); seg(ctx, xC - 9.8, y0 - 1.2, 6.5, xC + 9.8, y0 - 1.2, 6.5);
-      // cabina DJ y bocinas
-      if (polyPath(ctx, [[xC - 2.2, yb + 1.3, 0.57], [xC + 2.2, yb + 1.3, 0.57], [xC + 2.2, yb + 1.3, 1.75], [xC - 2.2, yb + 1.3, 1.75]])) {
+      ctx.strokeStyle = rgb(mix([40, 48, 64], fogC, t)); ctx.lineWidth = 4;
+      seg(ctx, xC - 9.8, y0 - 2, 7.0, xC + 9.8, y0 - 2, 7.0); seg(ctx, xC - 9.8, y0 - 2, 6.4, xC + 9.8, y0 - 2, 6.4);
+      // cabina DJ, bocinas y monitores de escenario sobre la tarima
+      if (polyPath(ctx, [[xC - 2.2, y0 - 2.7, DH], [xC + 2.2, y0 - 2.7, DH], [xC + 2.2, y0 - 2.7, DH + 1.2], [xC - 2.2, y0 - 2.7, DH + 1.2]])) {
         ctx.fillStyle = rgb(mix([22, 27, 38], fogC, t)); ctx.fill(); ctx.strokeStyle = rgb(pri, 0.95); ctx.lineWidth = 2; ctx.stroke();
       }
-      for (const sx of [xC - 5.4, xC + 5.4]) if (polyPath(ctx, [[sx - 0.9, yb + 1.8, 0.57], [sx + 0.9, yb + 1.8, 0.57], [sx + 0.9, yb + 1.8, 2.7], [sx - 0.9, yb + 1.8, 2.7]])) { ctx.fillStyle = rgb(mix([12, 14, 20], fogC, t)); ctx.fill(); ctx.strokeStyle = rgb(pri, 0.5); ctx.lineWidth = 1.5; ctx.stroke(); }
+      for (const sx of [xC - 5.4, xC + 5.4]) if (polyPath(ctx, [[sx - 0.9, y0 - 2.2, DH], [sx + 0.9, y0 - 2.2, DH], [sx + 0.9, y0 - 2.2, DH + 2.2], [sx - 0.9, y0 - 2.2, DH + 2.2]])) { ctx.fillStyle = rgb(mix([12, 14, 20], fogC, t)); ctx.fill(); ctx.strokeStyle = rgb(pri, 0.5); ctx.lineWidth = 1.5; ctx.stroke(); }
+      for (const mx of [xC - 3.4, xC - 1.1, xC + 1.1, xC + 3.4]) {   // monitores (cuñas)
+        if (polyPath(ctx, [[mx - 0.45, y0 - 0.7, DH], [mx + 0.45, y0 - 0.7, DH], [mx + 0.35, y0 - 0.7, DH + 0.5], [mx - 0.35, y0 - 0.7, DH + 0.5]])) { ctx.fillStyle = rgb(mix([10, 12, 18], fogC, t)); ctx.fill(); ctx.strokeStyle = rgb(pri, 0.6); ctx.lineWidth = 1; ctx.stroke(); }
+      }
+      // baranda de seguridad frente a la tarima (el límite del Front Row)
+      if (ey - y0 < 12) {
+        const yr = y0 + 0.1, tb = clamp(fog(Math.max(0.5, ey - yr)) * 0.5, 0, 0.4);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = rgb(mix([150, 160, 178], fogC, tb)); ctx.lineWidth = Math.max(2, F / Math.max(0.6, ey - yr) * 0.045);
+        seg(ctx, hl + 0.2, yr, 1.0, hr - 0.2, yr, 1.0);
+        ctx.strokeStyle = rgb(mix([70, 78, 92], fogC, tb)); ctx.lineWidth = Math.max(1.5, F / Math.max(0.6, ey - yr) * 0.03);
+        for (let c = Math.ceil(hl) ; c <= Math.floor(hr); c++) seg(ctx, c, yr, 0, c, yr, 1.0);
+      }
     }
 
     /* ===== Luces: haces del escenario, focos de techo, láseres y tiras LED (aditivo) ===== */
@@ -526,8 +636,8 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     for (let i = 0; i < 8; i++) {                                 // haces móviles del truss
       const sx = xC - 8.8 + i * (17.6 / 7), sw = Math.sin(now * 0.0008 + i * 1.15), col = PAL[i % 5];
       const tx = xC + sw * 8, ty = y0 + 4 + (i % 4) * 4.5;
-      beam(ctx, sx, y0 - 1.2, 6.4, tx, ty, 0, col, 0.08, 1.4, 0.10 + pulse * 0.08);
-      beam(ctx, sx, y0 - 1.2, 6.4, tx, ty, 0, col, 0.03, 0.35, 0.22 + pulse * 0.14);
+      beam(ctx, sx, y0 - 2, 6.4, tx, ty, 0, col, 0.08, 1.4, 0.10 + pulse * 0.08);
+      beam(ctx, sx, y0 - 2, 6.4, tx, ty, 0, col, 0.03, 0.35, 0.22 + pulse * 0.14);
       if (polyPath(ctx, [[tx - 1.5, ty - 0.5, 0.02], [tx + 1.5, ty - 0.5, 0.02], [tx + 1.5, ty + 0.5, 0.02], [tx - 1.5, ty + 0.5, 0.02]])) { ctx.fillStyle = rgb(col, 0.16 + pulse * 0.12); ctx.fill(); }
     }
     for (let r = Math.max(Math.floor(y0 / 3) * 3, 0); r <= rowNear; r += 3) {   // focos de techo a lo largo de la nave
@@ -552,11 +662,15 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
       for (const [sx2, sz, ci] of strips) {
         for (const [lw, al] of [[6, 0.1], [2, 0.7]]) {
           ctx.strokeStyle = rgb(PAL[ci], al * (0.7 + pulse * 0.3)); ctx.lineWidth = lw;
-          for (let r = r0; r < rowNear; r += 2) seg(ctx, sx2, r, sz, sx2, Math.min(r + 2, rowNear), sz);
+          for (let r = rH; r < rowNear; r += 2) seg(ctx, sx2, r, sz, sx2, Math.min(r + 2, rowNear), sz);
         }
       }
     }
     ctx.restore();
+
+    /* ===== Render real del juego (escenario + efectos 3D) al frente ===== */
+    const texInfo = (bdReady || frReady) ? b.texInfo() : null;
+    if (bdReady && texInfo) drawGameLayer(ctx, bd, texInfo.horizonY + H * 0.04, true, texInfo);
 
     /* ===== Bruma ===== */
     {
@@ -567,17 +681,20 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
 
     /* ===== Entidades (billboards) ordenadas lejos -> cerca ===== */
     const list = [];
-    const rMin = Math.max(Math.ceil(y0), Math.floor(ey - CONFIG.viewDistance)), rMax = Math.min(v.TOTAL_ROWS - 1, Math.ceil(ey + CONFIG.viewDistance));
+    // Solo se dibuja lo que el render normal del juego también dibuja (misma ventana de filas visibles)
+    const vis = b.visibleRows();
+    const rMin = Math.max(Math.ceil(y0), Math.floor(ey - CONFIG.viewDistance), vis.start), rMax = Math.min(v.TOTAL_ROWS - 1, Math.ceil(ey + CONFIG.viewDistance), vis.end);
+    const fadeOf = r => clamp((r - vis.start + 1) / 3, 0, 1);
     for (let r = rMin; r <= rMax; r++) {
       for (let c = 0; c < COLS; c++) {
         if (c === v.col && r === v.row) continue;
         const type = b.npcAt(c, r);
-        if (type) list.push({ kind: 'npc', type, c, r, x: c + 0.5, y: r + 0.5 });
+        if (type) list.push({ kind: 'npc', type, c, r, x: c + 0.5, y: r + 0.5, fade: fadeOf(r) });
       }
-      if (r % 4 === 1) for (const tx of [-0.55, COLS + 0.55]) list.push({ kind: 'tower', c: r, r, x: tx, y: r + 0.5 });
+      if (r >= v.GOAL_ROW && r % 4 === 1) for (const tx of [-0.55, COLS + 0.55]) list.push({ kind: 'tower', c: r, r, x: tx, y: r + 0.5, fade: fadeOf(r) });
     }
-    b.subwoofers().forEach(s => { if (s.row + 0.5 >= y0) list.push({ kind: 'sub', c: s.col, r: s.row, x: s.col + 0.5, y: s.row + 0.5, pulse: s.pulse || 0 }); });
-    b.items().forEach(it => { if (it.row + 0.5 >= y0) list.push(Object.assign({ kind: 'item', x: it.col + 0.5, y: it.row + 0.5 }, it)); });
+    b.subwoofers().forEach(s => { if (s.row + 0.5 >= y0 && s.row >= vis.start && s.row <= vis.end) list.push({ kind: 'sub', c: s.col, r: s.row, x: s.col + 0.5, y: s.row + 0.5, pulse: s.pulse || 0, fade: fadeOf(s.row) }); });
+    b.items().forEach(it => { if (it.row + 0.5 >= y0 && it.row >= vis.start && it.row <= vis.end) list.push(Object.assign({ kind: 'item', x: it.col + 0.5, y: it.row + 0.5, fade: fadeOf(it.row) }, it)); });
 
     const cam = { X: 0, Y: 0, D: 0 }, sp = { x: 0, y: 0 };
     list.forEach(o => { toCam(o.x, o.y, 0, cam); o.D = cam.D; });
@@ -591,14 +708,15 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
       const u = F / cam.D;
       if (sp.x < -u * 2 || sp.x > W + u * 2) continue;
       const t = fog(Math.hypot(o.x - ex, o.y - ey));
+      const fd = o.fade === undefined ? 1 : o.fade;
       ctx.save();
       if (o.kind === 'npc') {
         const size = u * 1.9;
-        ctx.globalAlpha = clamp(1 - t * 0.6, 0.3, 1) * clamp((o.D - 0.45) / 0.5, 0, 1);
+        ctx.globalAlpha = clamp(1 - t * 0.6, 0.3, 1) * clamp((o.D - 0.45) / 0.5, 0, 1) * fd;
         b.drawNpc(o.type, sp.x, sp.y - size * 0.37, size, o.c, o.r, viewDir, u);
       } else if (o.kind === 'tower') {
         const w = u * 0.5, h = u * 1.6;
-        ctx.globalAlpha = clamp(1 - t * 0.6, 0.3, 1);
+        ctx.globalAlpha = clamp(1 - t * 0.6, 0.3, 1) * fd;
         ctx.fillStyle = '#0b0d12'; ctx.strokeStyle = '#2b3342'; ctx.lineWidth = Math.max(1, u * 0.03);
         ctx.fillRect(sp.x - w / 2, sp.y - h, w, h); ctx.strokeRect(sp.x - w / 2, sp.y - h, w, h);
         ctx.fillStyle = rgb(pri, 0.9); ctx.fillRect(sp.x - w * 0.3, sp.y - h * 0.78, w * 0.6, h * 0.06);
@@ -606,7 +724,7 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
         ctx.beginPath(); ctx.arc(sp.x, sp.y - h - u * 0.05, Math.max(1.5, u * 0.12), 0, Math.PI * 2); ctx.fill();
       } else if (o.kind === 'sub') {
         const w = u * 0.95, h = u * 1.7;
-        ctx.globalAlpha = clamp(1 - t * 0.6, 0.25, 1);
+        ctx.globalAlpha = clamp(1 - t * 0.6, 0.25, 1) * fd;
         ctx.fillStyle = '#0f1116'; ctx.strokeStyle = rgb(pri, 0.9); ctx.lineWidth = Math.max(1, u * 0.04);
         ctx.fillRect(sp.x - w / 2, sp.y - h, w, h); ctx.strokeRect(sp.x - w / 2, sp.y - h, w, h);
         for (const yy of [sp.y - h * 0.28, sp.y - h * 0.7]) {
@@ -616,7 +734,7 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
       } else if (o.kind === 'item') {
         const bob = Math.sin(now * 0.008 + o.c * 1.7) * u * 0.06;
         const hy2 = sp.y - u * 0.55 + bob;
-        ctx.globalAlpha = clamp(1 - t * 0.6, 0.3, 1);
+        ctx.globalAlpha = clamp(1 - t * 0.6, 0.3, 1) * fd;
         ctx.beginPath(); ctx.ellipse(sp.x, sp.y, u * 0.28, u * 0.08, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill();
         if (o.item === 'vinyl') {
           ctx.beginPath(); ctx.arc(sp.x, hy2, u * 0.3, 0, Math.PI * 2); ctx.fillStyle = '#14141f'; ctx.fill();
@@ -632,6 +750,13 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
       ctx.restore();
     }
 
+    /* ===== Previsualización del movimiento (como en la vista original) ===== */
+    drawAimPreview(ctx, v, b, now);
+
+    /* ===== Efectos frontales reales del juego (humo, estrobo, brazos, etc.) ===== */
+    if (frReady && texInfo) drawGameLayer(ctx, fr, H, false, texInfo);
+    bdReady = false; frReady = false;
+
     /* ===== Superposición: viñeta + tinte + punto de mira tenue ===== */
     const vg = ctx.createRadialGradient(cx, cy, Math.min(W, H) * 0.34, cx, cy, Math.max(W, H) * 0.8);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
@@ -645,13 +770,59 @@ display:none;align-items:center;justify-content:center;color:#fff;font-size:26px
     CONFIG.eyeHeight = eyeSave;
   };
 
+  /* ------------------------------ blindaje ------------------------------
+     Si algo falla dentro del FPV, el error NO debe llegar al bucle de render del juego (una excepción
+     ahí detiene requestAnimationFrame y el juego se queda congelado). Se captura, se desactiva el FPV,
+     se registra en consola y se muestra un aviso breve en pantalla para poder diagnosticarlo. */
+  const EYE0 = CONFIG.eyeHeight;
+  let errBox = null, errTimer = 0;
+  function fpvFail(err, ctx) {
+    try { console.error('[FPV]', err); } catch (e) {}
+    FPV.lastError = (err && (err.stack || err.message)) || String(err);
+    CONFIG.eyeHeight = EYE0;
+    try {
+      if (ctx) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        ctx.shadowBlur = 0; ctx.setLineDash([]);
+      }
+    } catch (e) {}
+    bdReady = false; frReady = false;
+    deactivate();
+    try {
+      if (!errBox) {
+        errBox = document.createElement('div');
+        errBox.style.cssText = 'position:fixed;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:9999;pointer-events:none;' +
+          'font:11px/1.3 system-ui,sans-serif;color:#fff;background:rgba(160,20,40,.85);padding:6px 8px;border-radius:6px;display:none;word-break:break-word;';
+        document.body.appendChild(errBox);
+      }
+      errBox.textContent = 'FPV error: ' + ((err && err.message) || err) + ' (' + (((err && err.stack) || '').split('\n')[1] || '').trim().slice(-60) + ')';
+      errBox.style.display = 'block';
+      clearTimeout(errTimer); errTimer = setTimeout(() => { errBox.style.display = 'none'; }, 12000);
+    } catch (e) {}
+  }
+  FPV.draw = function (now) {
+    const b = bridge(), ctx = b && b.ctx;
+    try { drawFPV(now); } catch (err) { fpvFail(err, ctx); }
+  };
+  const _capture = FPV.captureBackdrop, _isolate = FPV.isolateFront;
+  FPV.captureBackdrop = function (src) {
+    try { _capture(src); } catch (err) { fpvFail(err, bridge() && bridge().ctx); }
+  };
+  FPV.isolateFront = function (ctx, src, drawFn) {
+    let ran = false, gameErr = null;
+    try { _isolate(ctx, src, () => { ran = true; try { drawFn(); } catch (e) { gameErr = e; } }); }
+    catch (err) { fpvFail(err, ctx); }
+    if (!ran) drawFn();                                           // el juego siempre dibuja sus efectos frontales
+    if (gameErr) throw gameErr;                                   // errores del propio juego no se ocultan
+  };
+
   /* ------------------------------ arranque ------------------------------ */
   function init() {
     injectStyle();
     try { FPV.enabled = localStorage.getItem(CONFIG.storageKey) === '1'; } catch (e) { FPV.enabled = false; }
     buildControl();
     buildMenuToggle();
-    installCanvasLook();
+    installMoveGuard();
     syncVisibility();
     setInterval(syncVisibility, 200);
     window.addEventListener('blur', deactivate);
