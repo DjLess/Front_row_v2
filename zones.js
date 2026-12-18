@@ -717,6 +717,105 @@ const ZONES = [
         difficulty: { scale: 1.1, tolerance: 0.76, perfect: 0.26 },
         npcs: allNpcs(),
         npcScale: { rows: 1.0, density: 1.0 }
+      },
+      {
+        id: 'outworld_mothership', name: 'OUTWORLD MOTHERSHIP', fullName: '13. Outworld — Mothership (Klangkuenstler)',
+        renderer: 'outworld_mothership', cameraMonolith: 'portal',
+        bpm: 144, halfTime: false,
+        primary: '#38bdf8', secondary: '#ef4444', accent: '#e0f2fe', bg: '#010204',
+        floorA: [16, 22, 31], floorB: [11, 17, 26],
+        musicKey: 'z5_l13', musicAlias: ['outworld_mothership'],
+        music: {
+          bass: [38,0,38,38, 0,38,41,0, 38,0,38,38, 0,43,41,0],
+          bassWave: 'sawtooth', cut: 300, cutAccent: 150, q: 6, decay: 0.15, gain: 0.26,
+          lead: [62,0,0,0, 65,0,0,0, 62,0,0,0, 67,0,65,0],
+          leadWave: 'sawtooth', leadVol: 0.05, leadDur: 0.1, leadCut: 2200,
+          hats: [0,0,.11,0, 0,0,.11,0, 0,0,.11,0, 0,0,.11,.06], clap: [4, 12]
+        },
+        difficulty: { scale: 1.15, tolerance: 0.82, perfect: 0.32 },
+        npcs: {
+          subwoofers: true, festivalDancers: { density: 45 }, quietNpcs: { density: 10 }, friendTrains: { everyRows: 9 }, friendRows: true, guards: { everyRows: 7 },
+          danceCouples: true, moshPits: { everyRows: 10 }, fanDancers: true, cameraNpcs: true, totemHolders: true, poiSpinners: true, drinkNpcs: true, bucketCrews: true, mirrorNpcs: true
+        },
+        npcScale: { rows: 1.0, density: 1.0 }
+      },
+      {
+        id: 'overpass_electro', name: 'OVERPASS-2K', fullName: '14. Overpass-2K — Y2K Electro (134 BPM)',
+        renderer: 'overpass', cameraMonolith: true,
+        bpm: 134, halfTime: false,
+        primary: '#00f5d4', secondary: '#3a86ff', accent: '#ff6b00', bg: '#040711',
+        floorA: [13, 17, 24], floorB: [18, 22, 29],
+        musicKey: 'z5_l14', musicAlias: ['overpass_electro'],
+        music: {
+          bass: [33,0,33,0, 36,0,33,0, 31,0,31,0, 36,0,38,0],
+          bassWave: 'sawtooth', cut: 420, cutAccent: 200, q: 7, decay: 0.18, gain: 0.24,
+          lead: [69,0,72,0, 76,0,72,0, 65,0,69,0, 72,0,69,0],
+          leadWave: 'square', leadVol: 0.04, leadDur: 0.12, leadCut: 2600,
+          hats: [0,0,.1,0, 0,0,.1,0, 0,0,.1,0, 0,0,.1,.06], clap: [4, 12]
+        },
+        difficulty: { scale: 1.0, tolerance: 0.78, perfect: 0.28 },
+        npcs: {
+          festivalDancers: { density: 55 }, quietNpcs: { density: 10 }, friendTrains: { everyRows: 9 }, moshPits: { everyRows: 10 }, guards: { everyRows: 8 },
+          totemHolders: true, poiSpinners: true, fanDancers: true, drinkNpcs: true, cameraNpcs: true, danceCouples: true
+        },
+        npcScale: { rows: 1.0, density: 1.0 }
+      },
+      {
+        id: 'overpass_breaks', name: 'OVERPASS-2K BREAKS', fullName: '15. Overpass-2K — Dystopian Breaks (142 BPM)',
+        renderer: 'overpass', cameraMonolith: true,
+        bpm: 142, halfTime: false,
+        primary: '#00f5d4', secondary: '#ff6b00', accent: '#3a86ff', bg: '#040711',
+        floorA: [13, 17, 24], floorB: [18, 22, 29],
+        musicKey: 'z5_l15', musicAlias: ['overpass_breaks'],
+        music: {
+          bass: [33,0,0,33, 0,36,0,33, 31,0,0,31, 0,38,0,36],
+          bassWave: 'sawtooth', cut: 460, cutAccent: 220, q: 8, decay: 0.15, gain: 0.25,
+          lead: [69,0,0,72, 0,76,0,72, 65,0,0,69, 0,72,0,69],
+          leadWave: 'square', leadVol: 0.04, leadDur: 0.1, leadCut: 2800,
+          hats: [0,0,.11,0, 0,0,.11,0, 0,0,.11,0, 0,0,.11,.06], clap: [4, 12]
+        },
+        difficulty: { scale: 1.2, tolerance: 0.74, perfect: 0.25 },
+        npcs: {
+          festivalDancers: { density: 55 }, quietNpcs: { density: 10 }, friendTrains: { everyRows: 9 }, moshPits: { everyRows: 10 }, guards: { everyRows: 8 },
+          totemHolders: true, poiSpinners: true, fanDancers: true, drinkNpcs: true, cameraNpcs: true, danceCouples: true
+        },
+        npcScale: { rows: 1.0, density: 1.0 }
+      },
+      {
+        id: 'afterlife_original', name: 'AFTERLIFE ORIGINAL', fullName: '16. Afterlife — Original (El hombre que cae)',
+        renderer: 'afterlife_original', cameraMonolith: true,
+        bpm: 124, halfTime: false,
+        primary: '#5ce1ff', secondary: '#eaf8ff', accent: '#9ab4c8', bg: '#020407',
+        floorA: [5, 16, 28], floorB: [3, 10, 19],
+        musicKey: 'z5_l16', musicAlias: ['afterlife_original'],
+        music: {
+          bass: [38,0,38,0, 38,0,41,0, 38,0,38,0, 36,0,34,0],
+          bassWave: 'sawtooth', cut: 380, cutAccent: 240, q: 4.5, decay: 0.21, gain: 0.24,
+          lead: [62,65,69,74, 72,69,65,69, 62,65,69,76, 74,72,69,65],
+          leadWave: 'sawtooth', leadVol: 0.085, leadDur: 0.22, leadCut: 2600,
+          hats: [0,0,0.09,0, 0,0,0.09,0, 0,0,0.09,0, 0,0,0.11,0.05], clap: [4, 12]
+        },
+        difficulty: { scale: 1.0, tolerance: 0.78, perfect: 0.27 },
+        npcs: allNpcs(),
+        npcScale: { rows: 1.0, density: 1.0 }
+      },
+      {
+        id: 'chained_man', name: 'CHAINED MAN', fullName: '17. Anyma — Chained Man (ÆDEN 2026)',
+        renderer: 'chained_man', cameraMonolith: true,
+        bpm: 126, halfTime: false,
+        primary: '#ff9a2e', secondary: '#dc2626', accent: '#22d3ee', bg: '#030305',
+        floorA: [20, 14, 16], floorB: [10, 8, 12],
+        musicKey: 'z5_l17', musicAlias: ['chained_man'],
+        music: {
+          bass: [31,0,0,31, 0,0,34,0, 27,0,0,27, 0,29,0,31],
+          bassWave: 'sawtooth', cut: 340, cutAccent: 170, q: 4.5, decay: 0.2, gain: 0.24,
+          lead: [67,70,74,70, 67,72,74,75, 67,70,74,70, 67,72,74,75],
+          leadWave: 'sawtooth', leadVol: 0.06, leadDur: 0.18, leadCut: 2400,
+          hats: [0,0,.09,0, 0,0,.09,0, 0,0,.09,0, 0,0,.11,.05], clap: [4, 12]
+        },
+        difficulty: { scale: 1.1, tolerance: 0.76, perfect: 0.27 },
+        npcs: allNpcs(),
+        npcScale: { rows: 1.0, density: 1.0 }
       }
     ]
   }
@@ -2580,9 +2679,11 @@ function getMonolithCamParams() {
       monolithProx: 0
     };
   }
-  if (stage.cameraMonolith === 'festival') {   // elrow / Tomorrowland: cámara que se acerca al escenario en las últimas 20 filas
+  if (stage.cameraMonolith === 'festival' || stage.cameraMonolith === 'portal') {   // 'festival' (elrow/Tomorrowland): se acerca al escenario en las últimas 20 filas · 'portal' (Outworld Mothership): 16 filas, más suave
     let fp = 0;
-    if (gameMode === 'level' && !cameraIntro.active) { const raw = Math.max(0, Math.min(1, 1 - Math.max(0, player.visualY - GOAL_ROW) / 20)); fp = raw * raw * (3 - 2 * raw); }
+    const PORTAL = stage.cameraMonolith === 'portal', fDist = PORTAL ? 16 : 20;
+    if (gameMode === 'level' && !cameraIntro.active) { const raw = Math.max(0, Math.min(1, 1 - Math.max(0, player.visualY - GOAL_ROW) / fDist)); fp = raw * raw * (3 - 2 * raw); }
+    if (PORTAL) fp *= 0.78;
     return {
       horizonYRatio: lerp25(Math.min(0.54, CAM_STD.horizonYRatio + fp * 0.14), CAM_AERIAL.horizonYRatio, t),
       groundYRatio: lerp25(Math.min(0.96, CAM_STD.groundYRatio + fp * 0.04), CAM_AERIAL.groundYRatio, t),
@@ -4308,6 +4409,7 @@ const nxQ = (c, r, z = 0) => { const p = projectPoint(c, r, cameraRow); return {
 const nxLine = (a, b) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
 const nxPoly = (pts) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); };
 const nxDrop = () => currentSongSection === 'drop' || currentSongSection === 'drop2';
+const nxStrobeOn = () => !(typeof OUTWORLD !== 'undefined' && OUTWORLD && OUTWORLD.strobe === false);   // respeta el botón ⚡ Strobe del juego
 const nxClamp = (x) => Math.max(0, Math.min(1, x));
 const nxLerp = (a, b, k) => a + (b - a) * k;
 const nxBeatPhase = (now) => nxClamp((now - lastBeatTime) / Math.max(1, beatIntervalMs));
@@ -4898,8 +5000,8 @@ function nxShow(cfg) {
   function drawBackground(now) { tick(now); cfg.background(G, now, fx); }
   function drawFront(now) {
     cfg.front && cfg.front(G, now, fx); fx.draw();
-    if (G.strobe > 0.01) { ctx.fillStyle = `rgba(${cfg.flashRGB[0]},${Math.min(0.14, G.strobe)})`; ctx.fillRect(0, 0, viewW, viewH); }
-    if (G.flash > 0.01) { ctx.fillStyle = `rgba(${cfg.flashRGB[1]},${Math.min(0.5, G.flash * 0.6)})`; ctx.fillRect(0, 0, viewW, viewH); }
+    if (nxStrobeOn() && G.strobe > 0.01) { ctx.fillStyle = `rgba(${cfg.flashRGB[0]},${Math.min(0.14, G.strobe)})`; ctx.fillRect(0, 0, viewW, viewH); }
+    if (nxStrobeOn() && G.flash > 0.01) { ctx.fillStyle = `rgba(${cfg.flashRGB[1]},${Math.min(0.5, G.flash * 0.6)})`; ctx.fillRect(0, 0, viewW, viewH); }
   }
   reset();
   return { reset, onBeat, drawBackground, drawFront };
@@ -5295,6 +5397,744 @@ registerStage('edc', () => ({ drawBackground: (now) => EdcFX.drawBackground(now)
 registerStage('aeden', () => ({ drawBackground: (now) => AedenFX.drawBackground(now), drawFront: (now) => AedenFX.drawFront(now), onBeat: () => AedenFX.onBeat(), reset: () => AedenFX.reset() }));
 registerStage('paradox', () => ({ drawBackground: (now) => ParadoxFX.drawBackground(now), drawFront: (now) => ParadoxFX.drawFront(now), onBeat: () => ParadoxFX.onBeat(), reset: () => ParadoxFX.reset() }));
 registerStage('holo_green', () => ({ drawBackground: (now) => HoloGreenFX.drawBackground(now), drawFront: (now) => HoloGreenFX.drawFront(now), onBeat: () => HoloGreenFX.onBeat(), reset: () => HoloGreenFX.reset() }));
+
+
+
+/* ===== OUTWORLD — MOTHERSHIP (SPACESHIP-OUTWORLD) =====
+   Traído de SPACESHIP-OUTWORLD.html (KLANGKUENSTLER • OUTWORLD, 144 BPM hard techno): nave nodriza compacta
+   de aros LED sobre la pista, portal circular gigante OUTWORLD, torres PA, chorros criogénicos, láseres y estrobos. */
+const OutShipFX = lazyModule(function () {
+  let jets = [], fog = [], strobe = 0, lastDrop = false, hold = { lastT: 0 };
+  function reset() {
+    jets = []; fog = []; strobe = 0; lastDrop = false; hold.lastT = 0;
+    for (let i = 0; i < 16; i++) fog.push({ col: i % 2 === 0 ? -1.4 : COLS + 1.4, row: GOAL_ROW + Math.random() * (LEVEL_STEPS + 2), z: 24 + Math.random() * 110, radius: 48 + Math.random() * 45, phase: Math.random() * 6.2832 });
+  }
+  const cryo = () => { for (let i = 0; i < 6; i++) jets.push({ col: 0.6 + (i * (COLS - 1.2)) / 5, life: 1 }); };
+  function onBeat() {
+    const d = nxDrop(), b = currentSongSection === 'build';
+    if (d) strobe = 0.65; else if (b && beatCount % 2 === 0) strobe = 0.40; else if (beatCount % 4 === 0) strobe = 0.22;
+    if (d && beatCount % 4 === 0) { cryo(); nxShake(6); }
+    if (d && !lastDrop) { cryo(); strobe = 1; showToast('⚡ OUTWORLD DROP • MOTHERSHIP FULL POWER!', '#ef4444'); }
+    lastDrop = d;
+  }
+  function tick(now) {
+    const dt = nxDt(hold, now);
+    strobe = Math.max(0, strobe - dt * 3.2);
+    for (let i = jets.length - 1; i >= 0; i--) { jets[i].life -= dt * 1.4; if (jets[i].life <= 0) jets.splice(i, 1); }
+  }
+  const nxRingPoint = (row, centerCol, centerZ, radCol, radZ, angle) => nxQ(centerCol + Math.cos(angle) * radCol, row, centerZ + Math.sin(angle) * radZ);
+    
+
+    function nxTraceRing(row, centerCol, centerZ, radCol, radZ, segments = 32) {
+      ctx.beginPath();
+      for (let i = 0; i <= segments; i++) {
+        const ang = (i / segments) * Math.PI * 2;
+        const pt = nxRingPoint(row, centerCol, centerZ, radCol, radZ, ang);
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.closePath();
+    }
+
+    function drawOverheadMothershipRig(now, beat) {
+      const t = now * 0.001;
+      const isDrop = currentSongSection === 'drop' || currentSongSection === 'drop2';
+      const isBuild = currentSongSection === 'build';
+
+      // Factor de escala al 30% del diámetro original (3.95 * 0.30 = 1.185, 148 * 0.30 = 44.4)
+      const SHIP_SCALE = 0.30;
+      const backRow = START_ROW + 4;
+      const frontRow = GOAL_ROW - 1.5;
+      const centerCol = COLS * 0.5;
+      const centerZ = 310;
+      const radCol = 3.95 * SHIP_SCALE;
+      const radZ = 148 * SHIP_SCALE;
+
+      const ringSpacing = 3.0;
+      const rings = [];
+      for (let r = backRow; r >= frontRow; r -= ringSpacing) {
+        if (r > cameraRow + 3.6) continue;
+        const totalSpan = backRow - frontRow;
+        const progress = Math.max(0, Math.min(1, (backRow - r) / totalSpan));
+        rings.push({ row: r, progress });
+      }
+      if (rings.length < 2) return;
+
+      rings.sort((a, b) => b.row - a.row);
+
+      ctx.save();
+
+      // 1. VIGAS LONGITUDINALES DE TRUSS Y ANCLAJES AL TECHO
+      const spineAngles = [
+        Math.PI * 0.5,
+        Math.PI * 0.25,
+        Math.PI * 0.75,
+        Math.PI * 0.05,
+        Math.PI * 0.95
+      ];
+
+      for (let i = 0; i < rings.length; i += 2) {
+        const rg = rings[i];
+        const topCrown = nxRingPoint(rg.row, centerCol, centerZ, radCol, radZ, Math.PI * 0.5);
+        const ceilAnchor = nxRingPoint(rg.row, centerCol, centerZ + radZ + 120, 0, 0, 0);
+        if (topCrown.scale < 0.14) continue;
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.55)';
+        ctx.lineWidth = Math.max(1, 1.8 * topCrown.scale);
+        nxLine(topCrown, ceilAnchor);
+      }
+
+      for (let i = 0; i < rings.length - 1; i++) {
+        const rA = rings[i];
+        const rB = rings[i + 1];
+        const chasePhase = Math.sin(t * (isDrop ? 10 : 5.5) - rA.progress * 14);
+        const isLit = chasePhase > 0.25;
+
+        spineAngles.forEach((ang, sIdx) => {
+          const pA = nxRingPoint(rA.row, centerCol, centerZ, radCol * 1.04, radZ * 1.04, ang);
+          const pB = nxRingPoint(rB.row, centerCol, centerZ, radCol * 1.04, radZ * 1.04, ang);
+          if (pA.scale < 0.12 && pB.scale < 0.12) return;
+
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = Math.max(1.5, 4.2 * pB.scale);
+          nxLine(pA, pB);
+
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = Math.max(0.8, 1.6 * pB.scale);
+          nxLine(pA, pB);
+
+          if (isLit || sIdx === 0) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = isDrop && isLit
+              ? (beatCount % 2 === 0 ? '#ef4444' : '#38bdf8')
+              : 'rgba(186, 230, 253, 0.55)';
+            ctx.lineWidth = Math.max(0.8, (isLit ? 1.8 : 1.0) * pB.scale);
+            nxLine(pA, pB);
+            ctx.restore();
+          }
+        });
+      }
+
+      // 2. AROS CONCÉNTRICOS COMPACTOS (30% DIÁMETRO) + LÁSERES + ESTROBOS
+      rings.forEach((rg, idx) => {
+        const r = rg.row;
+        const prog = rg.progress;
+        const pCenter = nxQ(centerCol, r, centerZ);
+        if (pCenter.scale < 0.13) return;
+
+        const wave = Math.sin(t * (isDrop ? 11 : 6) - prog * 15);
+        const pulseBoost = Math.max(0, wave) * (0.45 + beat * 0.75);
+        const breath = 1 + pulseBoost * 0.03;
+
+        // Bastidor metálico del aro compacto
+        ctx.save();
+        nxTraceRing(r, centerCol, centerZ, radCol * 1.08 * breath, radZ * 1.08 * breath, 32);
+        ctx.strokeStyle = '#070b14';
+        ctx.lineWidth = Math.max(2, 6.5 * pCenter.scale);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = Math.max(1, 2.8 * pCenter.scale);
+        ctx.stroke();
+
+        const struts = 12;
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.85)';
+        ctx.lineWidth = Math.max(0.8, 1.3 * pCenter.scale);
+        for (let s = 0; s < struts; s++) {
+          const a1 = (s / struts) * Math.PI * 2;
+          const a2 = ((s + 0.5) / struts) * Math.PI * 2;
+          const pOut = nxRingPoint(r, centerCol, centerZ, radCol * 1.08 * breath, radZ * 1.08 * breath, a1);
+          const pIn = nxRingPoint(r, centerCol, centerZ, radCol * 0.90 * breath, radZ * 0.90 * breath, a2);
+          nxLine(pOut, pIn);
+        }
+        ctx.restore();
+
+        const ringColor = isDrop
+          ? (wave > 0.35 ? '#ef4444' : (wave > -0.2 ? '#ffffff' : '#38bdf8'))
+          : (wave > 0.3 ? '#ffffff' : '#38bdf8');
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Aro LED principal luminoso
+        nxTraceRing(r, centerCol, centerZ, radCol * 0.94 * breath, radZ * 0.94 * breath, 32);
+        ctx.strokeStyle = ringColor;
+        ctx.globalAlpha = 0.25 + pulseBoost * 0.3;
+        ctx.lineWidth = Math.max(2, (6.5 + beat * 3) * pCenter.scale);
+        ctx.stroke();
+
+        ctx.globalAlpha = 0.78 + pulseBoost * 0.22;
+        ctx.lineWidth = Math.max(1, (2.4 + beat * 1.2) * pCenter.scale);
+        ctx.stroke();
+
+        // Sub-aro segmentado interior
+        ctx.save();
+        ctx.setLineDash([Math.max(4, 10 * pCenter.scale), Math.max(3, 8 * pCenter.scale)]);
+        nxTraceRing(r, centerCol, centerZ, radCol * 0.78 * breath, radZ * 0.78 * breath, 28);
+        ctx.strokeStyle = isDrop && idx % 2 === 0 ? '#ef4444' : '#e0f2fe';
+        ctx.globalAlpha = 0.45 + pulseBoost * 0.42;
+        ctx.lineWidth = Math.max(0.8, 1.5 * pCenter.scale);
+        ctx.stroke();
+        ctx.restore();
+
+        // Conos de foco descendentes y láseres volumétricos desde los aros compactos
+        if (idx % 2 === 1 && r <= cameraRow + 1.0 && r >= GOAL_ROW + 1.5) {
+          const emitters = [Math.PI * 1.25, Math.PI * 1.50, Math.PI * 1.75];
+
+          emitters.forEach((emAng, eIdx) => {
+            const src = nxRingPoint(r, centerCol, centerZ, radCol * 0.95, radZ * 0.95, emAng);
+            if (src.scale < 0.2) return;
+
+            const sweepPhase = t * (isDrop ? 2.6 : 1.3) + idx * 0.7 + eIdx * 2.1;
+            const targetCol = centerCol + Math.sin(sweepPhase) * (COLS * 0.85);
+            const targetRow = Math.max(GOAL_ROW, r - 1.5 + Math.cos(sweepPhase * 0.8) * 2.5);
+            const dst = nxQ(targetCol, targetRow, 0);
+
+            const beamCol = isDrop
+              ? (eIdx === 1 ? '#ef4444' : (idx % 2 === 0 ? '#ffffff' : '#38bdf8'))
+              : (eIdx === 1 ? '#e0f2fe' : '#38bdf8');
+
+            ctx.strokeStyle = beamCol;
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = (isDrop ? 0.10 : 0.05) + beat * 0.08;
+            ctx.lineWidth = Math.max(2.5, 10 * src.scale);
+            nxLine(src, dst);
+
+            ctx.globalAlpha = (isDrop ? 0.68 : 0.48) + beat * 0.22;
+            ctx.lineWidth = Math.max(0.8, 1.7 * src.scale);
+            nxLine(src, dst);
+          });
+        }
+
+        // Cañones estroboscópicos en la corona y quilla de cada aro compacto
+        if (nxStrobeOn() && (strobe > 0.25 || isBuild)) {
+          const keel = nxRingPoint(r, centerCol, centerZ, radCol * 0.95, radZ * 0.95, Math.PI * 1.5);
+          const flashR = (14 + strobe * 20) * keel.scale;
+          const sg = ctx.createRadialGradient(keel.x, keel.y, 1, keel.x, keel.y, flashR);
+          sg.addColorStop(0, `rgba(255, 255, 255, ${0.92 * strobe})`);
+          sg.addColorStop(0.45, isDrop ? `rgba(239, 68, 68, ${0.62 * strobe})` : `rgba(56, 189, 248, ${0.62 * strobe})`);
+          sg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = sg;
+          ctx.globalAlpha = 1;
+          ctx.beginPath();
+          ctx.arc(keel.x, keel.y, flashR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function drawOutworldMainStage(now, beat) {
+      const t = now * 0.001;
+      const isDrop = currentSongSection === 'drop' || currentSongSection === 'drop2';
+      const coreCol = isDrop ? (beatCount % 2 === 0 ? '#ef4444' : '#ffffff') : '#38bdf8';
+
+      const sBack = GOAL_ROW - 2.3;
+      const sFront = GOAL_ROW;
+      const deckZ = 38;
+
+      // Plataforma metálica del escenario
+      nxPoly([nxQ(-3.2, sBack, deckZ), nxQ(COLS + 3.2, sBack, deckZ), nxQ(COLS + 3.2, sFront, deckZ), nxQ(-3.2, sFront, deckZ)]);
+      ctx.fillStyle = '#070a12'; ctx.fill();
+      nxPoly([nxQ(-3.2, sFront, 0), nxQ(COLS + 3.2, sFront, 0), nxQ(COLS + 3.2, sFront, deckZ), nxQ(-3.2, sFront, deckZ)]);
+      ctx.fillStyle = '#030509'; ctx.fill();
+
+      ctx.strokeStyle = isDrop ? '#ef4444' : '#38bdf8';
+      ctx.lineWidth = 3;
+      nxLine(nxQ(-3.2, sFront, deckZ), nxQ(COLS + 3.2, sFront, deckZ));
+
+      // Torres laterales Line-Array de PA
+      for (const side of [-1, 1]) {
+        const innerC = side < 0 ? -1.1 : COLS + 1.1;
+        const outerC = side < 0 ? -3.1 : COLS + 3.1;
+        const bIn = nxQ(innerC, sBack + 0.2, deckZ);
+        const bOut = nxQ(outerC, sBack + 0.2, deckZ);
+        const tIn = nxQ(innerC, sBack + 0.2, 275);
+        const tOut = nxQ(outerC, sBack + 0.2, 250);
+
+        nxPoly([tIn, tOut, bOut, bIn]);
+        ctx.fillStyle = '#060911';
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Subwoofers laterales pulsantes
+        for (let tier = 0; tier < 4; tier++) {
+          const z0 = deckZ + 12 + tier * 50;
+          const pL = nxQ(side < 0 ? outerC + 0.25 : innerC + 0.25, sBack + 0.25, z0);
+          const pR = nxQ(side < 0 ? innerC - 0.25 : outerC - 0.25, sBack + 0.25, z0);
+          ctx.strokeStyle = isDrop && tier % 2 === beatCount % 2 ? '#ef4444' : '#38bdf8';
+          ctx.lineWidth = Math.max(2, (4 + beat * 4) * pL.scale);
+          nxLine(pL, pR);
+        }
+      }
+
+      // PORTAL CIRCULAR GIGANTE OUTWORLD
+      const center = nxQ(COLS * 0.5, sBack + 0.1, 195);
+      const edgeR = nxQ(COLS + 1.8, sBack + 0.1, 195);
+      const portalR = Math.max(42, Math.abs(edgeR.x - center.x)) * (1 + beat * 0.04);
+
+      ctx.save();
+      const halo = ctx.createRadialGradient(center.x, center.y, portalR * 0.1, center.x, center.y, portalR * 1.25);
+      halo.addColorStop(0, isDrop ? 'rgba(239, 68, 68, 0.45)' : 'rgba(56, 189, 248, 0.36)');
+      halo.addColorStop(0.65, 'rgba(15, 23, 42, 0.7)');
+      halo.addColorStop(1, 'rgba(2, 3, 6, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(center.x, center.y, portalR * 1.25, 0, Math.PI * 2); ctx.fill();
+
+      // Anillos giratorios concéntricos
+      const rings = [1.0, 0.84, 0.68, 0.52];
+      rings.forEach((mult, idx) => {
+        const r = portalR * mult;
+        ctx.save();
+        ctx.translate(center.x, center.y);
+        ctx.rotate(t * (idx % 2 === 0 ? 0.55 : -0.75));
+        ctx.strokeStyle = idx % 2 === 0 ? '#38bdf8' : (isDrop ? '#ef4444' : '#e0f2fe');
+        ctx.lineWidth = Math.max(2, (5 - idx * 0.6) * center.scale);
+        ctx.setLineDash([r * 0.28, r * 0.12]);
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      });
+
+      // Núcleo radial reactivo al beat
+      const spokes = 24;
+      ctx.globalCompositeOperation = 'lighter';
+      for (let s = 0; s < spokes; s++) {
+        const ang = t * 0.9 + (s / spokes) * Math.PI * 2;
+        const innerR = portalR * 0.16;
+        const outerR = portalR * (0.28 + Math.abs(Math.sin(t * 7 + s)) * 0.2 * (0.5 + beat));
+        ctx.strokeStyle = s % 3 === 0 ? '#ef4444' : '#38bdf8';
+        ctx.lineWidth = Math.max(1.2, 2.4 * center.scale);
+        nxLine(
+          { x: center.x + Math.cos(ang) * innerR, y: center.y + Math.sin(ang) * innerR },
+          { x: center.x + Math.cos(ang) * outerR, y: center.y + Math.sin(ang) * outerR }
+        );
+      }
+
+      // Título OUTWORLD
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.max(11, Math.round(portalR * 0.17))}px Inter, system-ui`;
+      ctx.textAlign = 'center';
+      ctx.shadowColor = coreCol;
+      ctx.shadowBlur = 16;
+      ctx.fillText('OUTWORLD', center.x, center.y + 5 * center.scale);
+      ctx.shadowBlur = 0;
+      ctx.restore();
+
+      // Cabina DJ elevada
+      const djL = nxQ(COLS * 0.34, sBack + 0.85, deckZ);
+      const djR = nxQ(COLS * 0.66, sBack + 0.85, deckZ);
+      const djTL = nxQ(COLS * 0.34, sBack + 0.85, deckZ + 30);
+      const djTR = nxQ(COLS * 0.66, sBack + 0.85, deckZ + 30);
+      nxPoly([djTL, djTR, djR, djL]);
+      ctx.fillStyle = '#090d16';
+      ctx.fill();
+      ctx.strokeStyle = isDrop ? '#ef4444' : '#38bdf8';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Chorros criogénicos CO2 en los drops
+      for (let i = jets.length - 1; i >= 0; i--) {
+        const j = jets[i];
+        const jp = nxQ(j.col, sFront, deckZ);
+        const jh = (130 + (1 - j.life) * 90) * jp.scale;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createLinearGradient(jp.x, jp.y, jp.x, jp.y - jh);
+        g.addColorStop(0, `rgba(224, 242, 254, ${0.85 * j.life})`);
+        g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(jp.x - 5 * jp.scale, jp.y);
+        ctx.lineTo(jp.x + 5 * jp.scale, jp.y);
+        ctx.lineTo(jp.x + 26 * jp.scale, jp.y - jh);
+        ctx.lineTo(jp.x - 26 * jp.scale, jp.y - jh);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    /* =====================================================================
+       7. PREVISUALIZACIÓN TÁCTICA DEL CAMINO Y JUGADOR DE ALTO CONTRASTE
+       ===================================================================== */
+  function drawBackground(now) {
+    tick(now);
+    const cfg = getActiveCamParams(), horizonY = viewH * cfg.horizonYRatio, t = now * 0.001, beat = pulseScale, isDrop = nxDrop();
+    const bg = ctx.createLinearGradient(0, 0, 0, horizonY + viewH * 0.25);
+    bg.addColorStop(0, '#010204'); bg.addColorStop(0.55, isDrop ? '#14070c' : '#060b14'); bg.addColorStop(1, '#080d18');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, viewW, viewH);
+    const minRow0 = Math.max(GOAL_ROW - 2, Math.floor(cameraRow - cfg.visibleDepthRows)), maxRow0 = Math.min(START_ROW + 2, Math.ceil(cameraRow + 2.4));
+    const scanRow = minRow0 + ((t * 10) % Math.max(1, maxRow0 - minRow0 + 1));
+    const fl = nxFloor({
+      side: '#030509', goal: `rgba(56,189,248,${0.52 + beat * 0.35})`, goalLine: '#ffffff', grid: 'rgba(56,189,248,0.22)', rail: isDrop ? '#ef4444' : '#38bdf8',
+      slip: 'rgba(34,211,238,0.36)', sticky: 'rgba(245,158,11,0.36)', labelCol: '#38bdf8', label: m => `▲ SECTOR ${m}m`,
+      tile: (r, c, ch) => { const wave = Math.max(0, 1 - Math.abs(r - scanRow) / 1.8) * 28, glow = beat * (isDrop ? 22 : 12), base = ch ? 16 : 11; return `rgb(${(base + (isDrop ? glow * 0.8 : 0)) | 0},${(base + 6 + glow * 0.5 + wave * 0.65) | 0},${(base + 15 + glow + wave) | 0})`; }
+    });
+    for (let r = Math.ceil(fl.minRow / 6) * 6; r <= fl.maxRow; r += 6) {
+      if (r < GOAL_ROW) continue;
+      for (const sideCol of [-3.4, COLS + 3.4]) { const pBot = nxQ(sideCol, r, 0), pTop = nxQ(sideCol, r, 320); if (pBot.scale < 0.16) continue; ctx.strokeStyle = 'rgba(30,41,59,0.7)'; ctx.lineWidth = Math.max(2, 10 * pBot.scale); nxLine(pBot, pTop); }
+    }
+    drawOutworldMainStage(now, beat);
+    nxSideCrowd(now, [-3.1, -2.0, -1.1, -0.5, COLS + 0.5, COLS + 1.1, COLS + 2.0, COLS + 3.1], fl.minRow, fl.maxRow, ['#38bdf8', '#38bdf8', '#38bdf8', '#ef4444'], beat);
+  }
+  function drawFront(now) {
+    const t = now * 0.001, beat = pulseScale, isDrop = nxDrop();
+    ctx.save();
+    fog.forEach(fc => {
+      const p = nxQ(fc.col + Math.sin(t * 0.4 + fc.phase) * 0.5, fc.row, fc.z);
+      if (p.scale < 0.2 || p.y < 0 || p.y > viewH) return;
+      const r = fc.radius * p.scale, fg = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, r);
+      fg.addColorStop(0, isDrop ? 'rgba(239,68,68,0.07)' : 'rgba(56,189,248,0.07)'); fg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill();
+    });
+    ctx.restore();
+    drawOverheadMothershipRig(now, beat);
+    if (nxStrobeOn() && strobe > 0.02) {
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = isDrop && beatCount % 2 === 1 ? `rgba(239,68,68,${strobe * 0.22})` : `rgba(224,242,254,${strobe * 0.26})`;
+      ctx.fillRect(0, 0, viewW, viewH); ctx.restore();
+    }
+  }
+  return { reset, onBeat, drawBackground, drawFront };
+});
+
+/* ===== OVERPASS-2K (SKATEPARK BAJO EL PUENTE) =====
+   Traído de underground1.html / undergrnd2.html (RAVE OF THE CIRCLE — OVERPASS-2K): autopista elevada con tráfico,
+   pilares con monitores CRT, skatepark con bancos laterales, fogatas en barriles, escenario Y2K cromado,
+   humo urbano, chispas y scanlines CRT. Los dos archivos son el mismo mapa: 134 BPM Y2K Electro y 142 BPM Dystopian Breaks. */
+const OverpassFX = lazyModule(function () {
+  const TEAL = '#00f5d4', BLUE = '#3a86ff', ORANGE = '#ff6b00', CHROME = '#c4d7eb';
+  let cars = [], embers = [], smog = [], strobe = 0, hold = { lastT: 0 };
+  function reset() {
+    hold.lastT = 0; strobe = 0; cars = []; embers = []; smog = [];
+    for (let i = 0; i < 8; i++) cars.push({ x: Math.random(), speed: (0.18 + Math.random() * 0.28) * (i % 2 === 0 ? 1 : -1), lane: i % 2, size: 16 + Math.random() * 18 });
+    for (let i = 0; i < 42; i++) embers.push({ x: Math.random(), y: 0.35 + Math.random() * 0.65, vy: -0.06 - Math.random() * 0.12, vx: (Math.random() - 0.5) * 0.03, size: 1.5 + Math.random() * 2.2, a: 0.3 + Math.random() * 0.7 });
+    for (let i = 0; i < 24; i++) smog.push({ x: Math.random(), y: 0.25 + Math.random() * 0.7, r: 55 + Math.random() * 110, vx: (Math.random() - 0.5) * 0.025, a: 0.03 + Math.random() * 0.05 });
+  }
+  function onBeat() { if (nxDrop() && beatCount % 4 === 0) strobe = 0.12; }
+  function tick(now) {
+    const dt = nxDt(hold, now);
+    strobe = Math.max(0, strobe - dt * 0.6);
+    cars.forEach(c => { c.x += c.speed * dt; if (c.x > 1.15) c.x = -0.15; if (c.x < -0.15) c.x = 1.15; });
+    smog.forEach(s => { s.x += s.vx * dt; if (s.x < -0.15) s.x = 1.15; if (s.x > 1.15) s.x = -0.15; });
+    embers.forEach(e => { e.y += e.vy * dt; e.x += e.vx * dt; if (e.y < 0.22) { e.y = 0.92; e.x = Math.random(); } });
+  }
+
+  function highway(hz, beat) {
+    const W = viewW, deckTop = hz * 0.14, deckBottom = hz * 0.54;
+    const dg = ctx.createLinearGradient(0, deckTop, 0, deckBottom); dg.addColorStop(0, '#161d29'); dg.addColorStop(0.6, '#0d121a'); dg.addColorStop(1, '#06080d'); ctx.fillStyle = dg; ctx.fillRect(0, deckTop, W, deckBottom - deckTop);
+    ctx.strokeStyle = 'rgba(196,215,235,0.35)'; ctx.lineWidth = 2; nxLine({ x: 0, y: deckTop + 3 }, { x: W, y: deckTop + 3 });
+    const signW = Math.min(210, W * 0.44), signX = W * 0.5 - signW * 0.5, sh = Math.max(12, hz * 0.05);
+    ctx.fillStyle = '#070b12'; ctx.strokeStyle = BLUE; ctx.lineWidth = 1.5; ctx.fillRect(signX, deckTop - sh - 2, signW, sh); ctx.strokeRect(signX, deckTop - sh - 2, signW, sh);
+    ctx.fillStyle = TEAL; ctx.font = `bold ${Math.max(7, Math.round(sh * 0.5))}px monospace`; ctx.textAlign = 'center'; ctx.fillText('HWY-99 // SECTOR OVERPASS // 2000', W * 0.5, deckTop - 5);
+    cars.forEach(car => {
+      const cx = car.x * W, cy = deckTop + (car.lane === 0 ? 7 : 12) * Math.max(0.6, hz / 220), head = car.speed > 0, tl = car.size * 2.5 * (head ? 1 : -1);
+      const tg = ctx.createLinearGradient(cx - tl, cy, cx, cy); tg.addColorStop(0, 'rgba(0,0,0,0)'); tg.addColorStop(1, head ? 'rgba(0,245,212,0.85)' : 'rgba(255,75,20,0.85)');
+      ctx.strokeStyle = tg; ctx.lineWidth = 3; nxLine({ x: cx - tl, y: cy }, { x: cx, y: cy });
+    });
+    const us = ctx.createLinearGradient(0, deckBottom, 0, hz); us.addColorStop(0, 'rgba(2,4,8,0.92)'); us.addColorStop(1, 'rgba(2,4,8,0.25)'); ctx.fillStyle = us; ctx.fillRect(0, deckBottom, W, hz - deckBottom);
+  }
+  function skyline(hz) {
+    const blocks = 14, bw = viewW / blocks, baseH = hz;
+    for (let i = 0; i < blocks; i++) {
+      const bh = (28 + ((i * 37) % 65)) * Math.max(0.5, hz / 220);
+      ctx.fillStyle = '#060912'; ctx.fillRect(i * bw, baseH - bh, bw + 1, bh);
+      if (i % 2 === 0) { ctx.fillStyle = i % 4 === 0 ? 'rgba(0,245,212,0.28)' : 'rgba(255,107,0,0.25)'; ctx.fillRect(i * bw + bw * 0.3, baseH - bh + 8, 3, 3); ctx.fillRect(i * bw + bw * 0.6, baseH - bh + 18, 3, 3); }
+    }
+  }
+  function pillars(fl, beat) {
+    for (let r = fl.minRow; r <= fl.maxRow; r++) {
+      const rel = r - GOAL_ROW; if (rel < 2 || rel % 5 !== 2) continue;
+      [-1.6, COLS + 1.6].forEach(cc => {
+        const b1 = nxQ(cc - 0.25, r, 0), b2 = nxQ(cc + 0.25, r, 0), t1 = nxQ(cc - 0.25, r, 360), t2 = nxQ(cc + 0.25, r, 360);
+        if (b1.scale < 0.14) return;
+        nxPoly([t1, t2, b2, b1]); ctx.fillStyle = '#0c1018'; ctx.fill();
+        const s1 = nxQ(cc - 0.25, r, 36), s2 = nxQ(cc + 0.25, r, 36), s3 = nxQ(cc + 0.25, r, 28), s4 = nxQ(cc - 0.25, r, 28);
+        nxPoly([s1, s2, s3, s4]); ctx.fillStyle = beatCount % 2 === 0 ? 'rgba(0,245,212,0.35)' : 'rgba(58,134,255,0.35)'; ctx.fill();
+        if (rel % 10 === 2) {
+          const m1 = nxQ(cc - 0.55, r, 250), m2 = nxQ(cc + 0.55, r, 250), m3 = nxQ(cc + 0.55, r, 175), m4 = nxQ(cc - 0.55, r, 175);
+          nxPoly([m1, m2, m3, m4]); ctx.fillStyle = '#071422'; ctx.fill(); ctx.strokeStyle = CHROME; ctx.lineWidth = Math.max(1, 1.5 * m1.scale); ctx.stroke();
+          const bh = (m4.y - m1.y) * (0.25 + beat * 0.55); ctx.fillStyle = TEAL; ctx.fillRect(m1.x + (m2.x - m1.x) * 0.2, m4.y - bh - 2, (m2.x - m1.x) * 0.6, bh);
+        }
+      });
+    }
+  }
+  function banksAndKickers(fl) {
+    for (let r = fl.minRow; r <= fl.maxRow; r++) {
+      [[-0.9, 0], [COLS + 0.9, COLS]].forEach(([outer, inner]) => {
+        const a = nxQ(inner, r, 0), b = nxQ(outer, r, 40), c = nxQ(outer, r + 1, 40), d = nxQ(inner, r + 1, 0);
+        nxPoly([a, b, c, d]); ctx.fillStyle = '#0d131d'; ctx.fill(); ctx.strokeStyle = 'rgba(0,245,212,0.22)'; ctx.lineWidth = 1; ctx.stroke();
+      });
+      const rel = r - GOAL_ROW;
+      if (rel > 2 && rel % 5 === 0) {
+        const c = 1 + Math.floor(nxHash(r * 3.7) * (COLS - 3)), p1 = nxQ(c + 0.08, r, 0), p2 = nxQ(c + 0.92, r, 0), p3 = nxQ(c + 0.86, r + 0.85, 20), p4 = nxQ(c + 0.14, r + 0.85, 20);
+        nxPoly([p1, p2, p3, p4]); ctx.fillStyle = 'rgba(58,134,255,0.26)'; ctx.fill(); ctx.strokeStyle = TEAL; ctx.lineWidth = Math.max(1, 1.5 * p1.scale); ctx.stroke();
+      }
+    }
+  }
+  function bonfires(fl, now, beat) {
+    for (let r = fl.minRow; r <= fl.maxRow; r++) {
+      const rel = r - GOAL_ROW; if (rel < 2) continue;
+      let side = 0; if ((rel - 2) % 4 === 0) side = -1; else if ((rel - 4) % 4 === 0) side = 1; if (!side) continue;
+      const p = nxQ(side < 0 ? -0.7 : COLS + 0.7, r + 0.5, 0); if (p.scale < 0.16) continue;
+      const bw = Math.max(6, 24 * p.scale), bh = Math.max(9, 32 * p.scale), by = p.y, bx = p.x, flick = 0.85 + Math.sin(now * 0.015 + r * 1.7) * 0.18 + beat * 0.22, fr = bw * 3.8 * flick;
+      const gl = ctx.createRadialGradient(bx, by - bh, 2, bx, by - bh, fr); gl.addColorStop(0, 'rgba(255,145,0,0.55)'); gl.addColorStop(0.5, 'rgba(255,65,0,0.18)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(bx, by - bh, fr, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#1b1615'; ctx.strokeStyle = ORANGE; ctx.lineWidth = 1; ctx.fillRect(bx - bw * 0.5, by - bh, bw, bh); ctx.strokeRect(bx - bw * 0.5, by - bh, bw, bh);
+      const fh = bh * (0.75 + beat * 0.45) * flick;
+      ctx.fillStyle = ORANGE; ctx.beginPath(); ctx.moveTo(bx - bw * 0.45, by - bh); ctx.lineTo(bx, by - bh - fh); ctx.lineTo(bx + bw * 0.45, by - bh); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.moveTo(bx - bw * 0.22, by - bh); ctx.lineTo(bx, by - bh - fh * 0.65); ctx.lineTo(bx + bw * 0.22, by - bh); ctx.closePath(); ctx.fill();
+    }
+  }
+  function y2kStage(now, beat) {
+    const sB = GOAL_ROW - 1.6, pl = nxQ(0, sB, 0), pr = nxQ(COLS, sB, 0), cx = (pl.x + pr.x) * 0.5, baseY = pl.y, stageW = (pr.x - pl.x) * 1.04, stageH = stageW * 0.28;
+    const aura = ctx.createRadialGradient(cx, baseY - stageH * 0.5, 4, cx, baseY - stageH * 0.5, stageW);
+    aura.addColorStop(0, 'rgba(0,245,212,0.5)'); aura.addColorStop(0.55, 'rgba(58,134,255,0.22)'); aura.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = aura; ctx.fillRect(cx - stageW, baseY - stageH * 1.9, stageW * 2, stageH * 2.1);
+    ctx.strokeStyle = CHROME; ctx.lineWidth = Math.max(2, 5 * pl.scale); ctx.beginPath(); ctx.arc(cx, baseY - stageH * 0.35, stageW * 0.46, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = '#08101d'; ctx.strokeStyle = TEAL; ctx.lineWidth = Math.max(1, 2 * pl.scale);
+    ctx.fillRect(cx - stageW * 0.42, baseY - stageH * 0.65, stageW * 0.84, stageH * 0.65); ctx.strokeRect(cx - stageW * 0.42, baseY - stageH * 0.65, stageW * 0.84, stageH * 0.65);
+    const bars = 8, bw = (stageW * 0.72) / bars;
+    for (let i = 0; i < bars; i++) { const val = 0.2 + Math.abs(Math.sin(now * 0.01 + i)) * (0.3 + beat * 0.5), bh = stageH * 0.45 * val; ctx.fillStyle = i % 2 === 0 ? TEAL : BLUE; ctx.fillRect(cx - stageW * 0.36 + i * bw + 1, baseY - stageH * 0.12 - bh, Math.max(1, bw - 2), bh); }
+  }
+
+  function drawBackground(now) {
+    tick(now);
+    const cfg = getActiveCamParams(), hz = viewH * cfg.horizonYRatio, beat = pulseScale, drop = nxDrop();
+    const sky = ctx.createLinearGradient(0, 0, 0, hz * 1.2); sky.addColorStop(0, '#040711'); sky.addColorStop(0.55, '#0b1528'); sky.addColorStop(1, '#181116'); ctx.fillStyle = sky; ctx.fillRect(0, 0, viewW, viewH);
+    skyline(hz); highway(hz, beat);
+    const g = Math.floor(beat * (drop ? 16 : 7));
+    const fl = nxFloor({
+      side: '#05070c', goal: `rgba(0,245,212,${0.4 + beat * 0.3})`, goalLine: TEAL, grid: 'rgba(120,200,255,0.10)', rail: TEAL, slip: 'rgba(0,245,212,0.30)', sticky: 'rgba(255,107,0,0.28)', labelCol: TEAL, label: m => `▲ OVERPASS SECTOR ${m}m`,
+      tile: (r, c, ch) => { const base = ch ? 13 : 18; return `rgb(${base + g},${base + 4 + g},${base + 11 + g})`; }
+    });
+    banksAndKickers(fl); pillars(fl, beat); y2kStage(now, beat); bonfires(fl, now, beat);
+    nxSideCrowd(now, [-2.4, -1.5, -0.8, COLS + 0.8, COLS + 1.5, COLS + 2.4], fl.minRow, fl.maxRow, [TEAL, BLUE], beat);
+  }
+  function drawFront(now) {
+    smog.forEach(s => { const gx = s.x * viewW, gy = s.y * viewH, gr = ctx.createRadialGradient(gx, gy, 5, gx, gy, s.r); gr.addColorStop(0, `rgba(130,155,185,${s.a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(gx, gy, s.r, 0, 6.2832); ctx.fill(); });
+    embers.forEach(e => { ctx.fillStyle = `rgba(255,140,20,${e.a})`; ctx.fillRect(e.x * viewW, e.y * viewH, e.size, e.size); });
+    ctx.fillStyle = 'rgba(0,0,0,0.09)'; for (let y = 0; y < viewH; y += 4) ctx.fillRect(0, y, viewW, 1);
+    if (nxStrobeOn() && strobe > 0.005) { ctx.fillStyle = `rgba(0,245,212,${strobe})`; ctx.fillRect(0, 0, viewW, viewH); }
+  }
+  return { reset, onBeat, drawBackground, drawFront };
+});
+
+/* ===== AFTERLIFE ORIGINAL — EL HOMBRE QUE CAE =====
+   Traído de AFTERLIFE_ORIGINAL.html (2.5D Rhythm Map Mockup, 124 BPM melodic techno): pantalla LED monumental con la
+   silueta del hombre colgado de cabeza, 14 hombres suspendidos con cables de luz, haces de luz, niebla y reflejo en el suelo.
+   El tramo final (72% del mapa) intensifica la pantalla y los haces. */
+const AfterlifeOrigFX = lazyModule(function () {
+  let figs = [], fog = [], dust = [];
+  function reset() {
+    figs = []; fog = []; dust = [];
+    for (let i = 0; i < 14; i++) {
+      const center = i % 4 === 0, side = i % 2 === 0 ? -1 : 1;
+      figs.push({
+        col: center ? COLS * 0.5 + (nxHash(i * 5.1) - 0.5) * 2.6 : (side < 0 ? -0.5 - nxHash(i * 3.3) * 3 : COLS + 0.5 + nxHash(i * 3.3) * 3),
+        row: GOAL_ROW + 6 + (i / 14) * (LEVEL_STEPS - 8), z: 150 + (center ? 4.4 + nxHash(i * 1.9) * 1.4 : 2.8 + nxHash(i * 1.9) * 2.8) * 34,
+        scale: 0.72 + nxHash(i * 7.7) * 0.65, ph: nxHash(i * 2.3) * 6.28, amp: 0.08 + nxHash(i * 4.1) * 0.12, cable: i % 3 !== 0, glow: 0.35 + nxHash(i * 6.1) * 0.45
+      });
+    }
+    for (let i = 0; i < 42; i++) fog.push({ col: -2.5 + nxHash(i * 1.3) * (COLS + 5), row: GOAL_ROW + nxHash(i * 2.9) * LEVEL_STEPS, z: nxHash(i * 4.7) * 190, size: 28 + nxHash(i * 5.9) * 90, a: 0.03 + nxHash(i * 3.1) * 0.09, ph: nxHash(i * 8.3) * 6.28 });
+    for (let i = 0; i < 55; i++) dust.push({ nx: (nxHash(i * 1.7) - 0.5) * 2, ny: (nxHash(i * 2.1) - 0.5) * 2, r: 0.8 + nxHash(i * 3.7) * 2.2, sp: 0.08 + nxHash(i * 4.3) * 0.25, a: 0.15 + nxHash(i * 5.3) * 0.55 });
+  }
+  function fallingMan(cx, cy, size, o) {
+    const { angle = 0, glow = 'rgba(125,211,252,0.85)', body = '#04080f', rim = 'rgba(224,246,255,0.92)', alpha = 1, cable = false, cableTop = -120 } = o || {};
+    ctx.save(); ctx.globalAlpha = alpha;
+    if (cable) { const g = ctx.createLinearGradient(cx, cableTop, cx, cy - size * 0.85); g.addColorStop(0, 'rgba(125,211,252,0)'); g.addColorStop(1, 'rgba(186,230,253,0.48)'); ctx.strokeStyle = g; ctx.lineWidth = Math.max(1, size * 0.015); ctx.beginPath(); ctx.moveTo(cx, cableTop); ctx.lineTo(cx, cy + size * 0.48); ctx.stroke(); }
+    ctx.translate(cx, cy); ctx.rotate(angle);
+    if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = Math.max(8, size * 0.28); }
+    const s = size; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.fillStyle = body; ctx.strokeStyle = rim; ctx.lineWidth = Math.max(1.1, s * 0.022);
+    const shape = (fn) => { ctx.beginPath(); fn(); ctx.closePath(); ctx.fill(); ctx.stroke(); };
+    shape(() => { ctx.moveTo(-s * 0.07, -s * 0.14); ctx.quadraticCurveTo(-s * 0.14, -s * 0.38, -s * 0.09, -s * 0.62); ctx.lineTo(-s * 0.02, -s * 0.64); ctx.quadraticCurveTo(-s * 0.02, -s * 0.38, 0, -s * 0.16); });
+    shape(() => { ctx.moveTo(s * 0.06, -s * 0.14); ctx.quadraticCurveTo(s * 0.18, -s * 0.34, s * 0.12, -s * 0.56); ctx.lineTo(s * 0.19, -s * 0.57); ctx.quadraticCurveTo(s * 0.26, -s * 0.31, s * 0.11, -s * 0.12); });
+    shape(() => { ctx.moveTo(-s * 0.09, -s * 0.16); ctx.lineTo(s * 0.10, -s * 0.15); ctx.quadraticCurveTo(s * 0.15, s * 0.05, s * 0.16, s * 0.20); ctx.lineTo(-s * 0.14, s * 0.20); ctx.quadraticCurveTo(-s * 0.13, s * 0.05, -s * 0.09, -s * 0.16); });
+    shape(() => { ctx.moveTo(-s * 0.13, s * 0.17); ctx.quadraticCurveTo(-s * 0.32, s * 0.25, -s * 0.44, s * 0.44); ctx.lineTo(-s * 0.38, s * 0.48); ctx.quadraticCurveTo(-s * 0.25, s * 0.31, -s * 0.08, s * 0.22); });
+    shape(() => { ctx.moveTo(s * 0.14, s * 0.17); ctx.quadraticCurveTo(s * 0.35, s * 0.22, s * 0.46, s * 0.36); ctx.lineTo(s * 0.41, s * 0.42); ctx.quadraticCurveTo(s * 0.28, s * 0.29, s * 0.09, s * 0.22); });
+    ctx.beginPath(); ctx.ellipse(s * 0.01, s * 0.34, s * 0.088, s * 0.115, 0.08, 0, 6.2832); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function drawBackground(now) {
+    const cfg = getActiveCamParams(), W = viewW, H = viewH, hz = H * cfg.horizonYRatio, t = now * 0.001, beat = pulseScale;
+    const prog = nxClamp(1 - (player.row - GOAL_ROW) / LEVEL_STEPS), finale = prog > 0.72;
+    const sky = ctx.createLinearGradient(0, 0, 0, hz + 40); sky.addColorStop(0, '#010204'); sky.addColorStop(0.55, '#040a12'); sky.addColorStop(1, finale ? '#0d2940' : '#081a2b'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    const sB = GOAL_ROW - 2.2, dz = 38, mBL = nxQ(-0.9, sB, dz), mBR = nxQ(COLS + 0.9, sB, dz), mTL = nxQ(-0.9, sB, 340), mTR = nxQ(COLS + 0.9, sB, 340);
+    const sx = (mBL.x + mBR.x) * 0.5, sW = mBR.x - mBL.x, sH = mBL.y - mTL.y, sY = mTL.y, sbase = mBL.y;
+    // haces volumétricos desde el escenario
+    const bc = finale ? 7 : 5; ctx.save(); ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < bc; i++) {
+      const norm = i / (bc - 1) - 0.5, ox = W * 0.5 + norm * W * 0.42, sweep = Math.sin(t * (finale ? 1.55 : 0.72) + i * 1.15) * (finale ? 0.46 : 0.28), ang = -Math.PI / 2 + norm * 0.7 + sweep, len = Math.max(W, H) * 0.9, sp = 0.055 + beat * 0.032 + (finale ? 0.025 : 0);
+      const g = ctx.createLinearGradient(ox, sbase, ox + Math.cos(ang) * len, sbase + Math.sin(ang) * len); g.addColorStop(0, `rgba(186,238,255,${0.14 + beat * 0.16 + (finale ? 0.08 : 0)})`); g.addColorStop(0.5, `rgba(56,189,248,${0.06 + beat * 0.06})`); g.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox, sbase); ctx.lineTo(ox + Math.cos(ang - sp) * len, sbase + Math.sin(ang - sp) * len); ctx.lineTo(ox + Math.cos(ang + sp) * len, sbase + Math.sin(ang + sp) * len); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    // pista reflectante
+    const fl = nxFloor({
+      side: '#020407', goal: `rgba(92,225,255,${0.45 + beat * 0.3})`, goalLine: '#eaf8ff', grid: 'rgba(130,210,245,0.22)', rail: '#7dd3fc', slip: 'rgba(125,211,252,0.30)', sticky: 'rgba(154,180,200,0.30)', labelCol: '#bae6fd', label: m => `▲ AFTERLIFE ${m}m`,
+      tile: (r, c, ch) => { const g = beat * 10; return `rgb(${(ch ? 5 : 3) + g * 0.3 | 0},${((ch ? 16 : 10) + g * 0.8) | 0},${((ch ? 28 : 19) + g) | 0})`; }
+    });
+    const rg = ctx.createRadialGradient(W * 0.5, hz + 12, 10, W * 0.5, hz + (H - hz) * 0.42, W * 0.46); rg.addColorStop(0, `rgba(140,225,255,${0.1 + beat * 0.14})`); rg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = rg; ctx.fillRect(0, hz, W, H - hz);
+    // plataforma + marco + pantalla LED
+    nxPoly([nxQ(-1.4, sB, dz), nxQ(COLS + 1.4, sB, dz), nxQ(COLS + 1.4, GOAL_ROW, dz), nxQ(-1.4, GOAL_ROW, dz)]); ctx.fillStyle = '#04080f'; ctx.fill();
+    ctx.strokeStyle = `rgba(186,230,253,${0.5 + beat * 0.3})`; ctx.lineWidth = 2.5; nxLine(nxQ(-1.4, GOAL_ROW, dz), nxQ(COLS + 1.4, GOAL_ROW, dz));
+    const og = ctx.createRadialGradient(sx, sY + sH * 0.5, sW * 0.1, sx, sY + sH * 0.5, sW * 0.85); og.addColorStop(0, `rgba(110,215,255,${0.22 + beat * 0.18 + (finale ? 0.12 : 0)})`); og.addColorStop(1, 'rgba(2,6,12,0)'); ctx.fillStyle = og; ctx.fillRect(0, 0, W, sbase + 40);
+    ctx.save(); nxPoly([mTL, mTR, mBR, mBL]); ctx.fillStyle = '#030811'; ctx.fill(); ctx.strokeStyle = `rgba(186,230,253,${0.35 + beat * 0.3})`; ctx.lineWidth = 2; ctx.stroke(); ctx.clip();
+    const lg = ctx.createRadialGradient(sx, sY + sH * 0.42, sH * 0.05, sx, sY + sH * 0.5, sW * 0.68); lg.addColorStop(0, `rgba(220,246,255,${0.52 + beat * 0.25})`); lg.addColorStop(0.35, `rgba(56,189,248,${0.24 + beat * 0.14})`); lg.addColorStop(1, '#02060c'); ctx.fillStyle = lg; ctx.fillRect(mTL.x, sY, sW, sH);
+    ctx.fillStyle = 'rgba(235,250,255,0.7)';
+    dust.forEach(p => { const py = ((p.ny - t * p.sp + 2) % 2) - 1; ctx.globalAlpha = p.a * (0.5 + beat * 0.5); ctx.beginPath(); ctx.arc(sx + sW * p.nx * 0.5, sY + sH * (0.5 + py * 0.5), p.r, 0, 6.2832); ctx.fill(); });
+    ctx.globalAlpha = 1;
+    fallingMan(sx, sY + sH * 0.46 + Math.sin(t * 1.1) * 5, sH * (0.58 + beat * 0.045 + (finale ? 0.1 : 0)), { angle: Math.sin(t * 0.75) * 0.06, glow: `rgba(186,238,255,${0.65 + beat * 0.35})`, body: '#02050a', rim: `rgba(235,250,255,${0.75 + beat * 0.25})`, alpha: 0.96, cable: true, cableTop: sY - 10 });
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = sY; y < sY + sH; y += 4) ctx.fillRect(mTL.x, y, sW, 1.5);
+    ctx.restore();
+    // hombres suspendidos
+    const lo = cameraRow - cfg.visibleDepthRows, vis = figs.filter(f => f.row >= lo && f.row <= cameraRow + 1).sort((a, b) => a.row - b.row);
+    vis.forEach(f => {
+      const p = nxQ(f.col, f.row, f.z + Math.sin(t * 0.7 + f.ph) * 6); if (p.scale < 0.16) return;
+      const ahead = cameraRow - f.row, alpha = Math.min(0.9, Math.max(0.18, (1 - ahead / cfg.visibleDepthRows) * 0.95));
+      fallingMan(p.x, p.y, p.scale * 92 * f.scale, { angle: Math.sin(t * 0.9 + f.ph) * f.amp, glow: `rgba(125,211,252,${f.glow * (0.7 + beat * 0.5)})`, body: '#050b14', rim: `rgba(210,240,255,${0.45 + beat * 0.3})`, alpha, cable: f.cable, cableTop: -20 });
+    });
+    nxSideCrowd(now, [-3.2, -2.1, -1.1, -0.5, COLS + 0.5, COLS + 1.1, COLS + 2.1, COLS + 3.2], fl.minRow, fl.maxRow, ['#5ce1ff', '#eaf8ff', '#9ab4c8'], beat);
+  }
+  function drawFront(now) {
+    const t = now * 0.001;
+    ctx.save();
+    fog.forEach(f => {
+      const p = nxQ(f.col + Math.sin(t * 0.3 + f.ph) * 0.4, f.row, f.z); if (p.scale < 0.2 || p.y < 0 || p.y > viewH) return;
+      const r = Math.min(180, f.size * p.scale * 1.6), a = f.a * 0.68 * 1.6, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); g.addColorStop(0, `rgba(165,225,255,${a})`); g.addColorStop(1, 'rgba(10,24,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill();
+    });
+    ctx.restore();
+  }
+  return { reset, onBeat() { }, drawBackground, drawFront };
+});
+
+/* ===== ANYMA — CHAINED MAN (ÆDEN 2026) =====
+   Traído de ANYMA_-_CHAINED_MAN.html (126 BPM): humanoide biomecánico articulado dentro de la pantalla LED monumental, anillo-portal,
+   columnas monolíticas, láseres desde manos y visor, onda de energía y chorros de fuego. 4 fases según el progreso del mapa:
+   I AWAKENING (0%) · II IGNITION (25%) · III LASERS (52%) · FINALE ÆDEN (75%). */
+const ChainedManFX = lazyModule(function () {
+  const AMBER = '#ff9a2e', CYAN = '#22d3ee', CRIMSON = '#dc2626';
+  const PHASES = [{ s: 0, l: 'PHASE I: AWAKENING' }, { s: 0.25, l: 'PHASE II: IGNITION' }, { s: 0.52, l: 'PHASE III: LASERS' }, { s: 0.75, l: 'FINALE: ÆDEN' }];
+  let phase = 0, pyro = 0, laser = 0, wave = 0, fog = [], sparks = [], hold = { lastT: 0 }, started = false;
+  const progress = () => nxClamp(1 - (player.row - GOAL_ROW) / LEVEL_STEPS);
+  const phaseOf = (p) => { let k = 0; PHASES.forEach((x, i) => { if (p >= x.s) k = i; }); return k; };
+  function reset() {
+    phase = 0; pyro = 0; laser = 0; wave = 0; hold.lastT = 0; started = false; fog = []; sparks = [];
+    for (let i = 0; i < 40; i++) fog.push({ col: -2.5 + nxHash(i * 1.3) * (COLS + 5), row: GOAL_ROW + nxHash(i * 2.9) * LEVEL_STEPS, z: nxHash(i * 4.7) * 190, size: 28 + nxHash(i * 5.9) * 90, a: 0.03 + nxHash(i * 3.1) * 0.09, ph: nxHash(i * 8.3) * 6.28 });
+    for (let i = 0; i < 36; i++) sparks.push({ nx: (nxHash(i * 1.7) - 0.5) * 2, ny: nxHash(i * 2.9), sp: 0.04 + nxHash(i * 3.3) * 0.12, size: 1 + nxHash(i * 4.1) * 2.4, a: 0.3 + nxHash(i * 5.7) * 0.6, cyan: i % 3 === 0 });
+  }
+  function onBeat() {
+    const np = phaseOf(progress());
+    if (np !== phase) { phase = np; pyro = 1; laser = 1; wave = 8; if (started) showToast(PHASES[phase].l, phase === 0 ? CYAN : AMBER); }
+    else if (phase >= 1 && beatCount % 4 === 0) { pyro = 0.72; wave = 8; }
+    started = true;
+  }
+  function tick(now) {
+    const dt = nxDt(hold, now);
+    pyro = Math.max(0, pyro - dt * 2.2); laser = Math.max(0, laser - dt * 1.9);
+    if (wave > 0) { wave += dt * 420; if (wave > 520) wave = 0; }
+  }
+  function pose(t, ph, beat) {
+    const p = { breathY: Math.sin(t * 2.4) * 0.04 + beat * 0.025, headTilt: Math.sin(t * 1.1) * 0.08, armL: 0.18, armR: 0.18, elL: 0.35, elR: 0.35, chest: 0, core: 0.25 + beat * 0.35, visor: 0.65 + beat * 0.35, leg: 0.22 };
+    if (ph === 0) { const w = (Math.sin(t * 1.2) + 1) * 0.5; p.armL = p.armR = 0.22 + w * 0.25; p.elL = p.elR = 0.45 - w * 0.12; p.chest = 0.1 + w * 0.15; p.core = 0.3 + beat * 0.3; }
+    else if (ph === 1) { const sw = Math.sin(t * 2.1); p.armL = 0.85 + Math.abs(sw) * 0.35 + beat * 0.15; p.armR = 0.85 + Math.abs(Math.cos(t * 2.1)) * 0.35 + beat * 0.15; p.elL = p.elR = 0.25; p.chest = 0.55 + beat * 0.35; p.core = 0.75 + beat * 0.4; }
+    else if (ph === 2) { const w = Math.sin(t * 3.1); p.armL = 0.95 + w * 0.28 + beat * 0.12; p.armR = 0.95 - w * 0.28 + beat * 0.12; p.elL = p.elR = 0.12; p.chest = 0.85 + beat * 0.2; p.core = 0.95 + beat * 0.45; p.leg = 0.3; }
+    else { const sl = Math.sin(t * 4.2); p.armL = 1.15 + sl * 0.22 + beat * 0.22; p.armR = 1.15 - sl * 0.22 + beat * 0.22; p.elL = p.elR = 0.08; p.chest = 1; p.core = 1.25 + beat * 0.5; p.visor = 1.3; p.leg = 0.34; p.breathY += beat * 0.05; }
+    return p;
+  }
+  function seg(x1, y1, x2, y2, th, fill, stroke, glow) {
+    const len = Math.hypot(x2 - x1, y2 - y1); ctx.save(); ctx.translate(x1, y1); ctx.rotate(Math.atan2(y2 - y1, x2 - x1)); if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 12; }
+    ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = Math.max(1, th * 0.09); ctx.beginPath(); ctx.rect(0, -th * 0.5, len, th); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  function joint(x, y, r, c) { ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 14; ctx.fillStyle = '#070a10'; ctx.strokeStyle = c; ctx.lineWidth = Math.max(1.2, r * 0.28); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, r * 0.38, 0, 6.2832); ctx.fill(); ctx.restore(); }
+  function humanoid(t, cx, baseY, S) {
+    const beat = pulseScale, ph = phase, po = pose(t, ph, beat), acc = ph === 0 ? CYAN : ph === 1 ? AMBER : ph === 2 ? '#38e8ff' : (Math.floor(t * 6) % 2 === 0 ? AMBER : CYAN), sec = ph >= 1 ? CRIMSON : CYAN;
+    const hipY = baseY - S * (0.40 - po.breathY * 0.15), torsoH = S * 0.34, shY = hipY - torsoH, shW = S * 0.22, hipW = S * 0.11, headY = shY - S * 0.125, uA = S * 0.22, fA = S * 0.21;
+    const lS = { x: cx - shW, y: shY }, rS = { x: cx + shW, y: shY }, a1 = Math.PI * 0.65 + po.armL * 0.92, lE = { x: lS.x + Math.cos(a1) * uA, y: lS.y - Math.sin(a1) * uA }, a2 = a1 - po.elL * 0.85, lH = { x: lE.x + Math.cos(a2) * fA, y: lE.y - Math.sin(a2) * fA };
+    const b1 = Math.PI * 0.35 - po.armR * 0.92, rE = { x: rS.x + Math.cos(b1) * uA, y: rS.y - Math.sin(b1) * uA }, b2 = b1 + po.elR * 0.85, rH = { x: rE.x + Math.cos(b2) * fA, y: rE.y - Math.sin(b2) * fA };
+    const lHip = { x: cx - hipW, y: hipY }, rHip = { x: cx + hipW, y: hipY }, lK = { x: cx - S * (0.14 + po.leg * 0.12), y: hipY + S * 0.20 }, rK = { x: cx + S * (0.14 + po.leg * 0.12), y: hipY + S * 0.20 }, lF = { x: cx - S * (0.16 + po.leg * 0.22), y: baseY }, rF = { x: cx + S * (0.16 + po.leg * 0.22), y: baseY };
+    if (ph >= 1 || laser > 0.05) {
+      ctx.save(); ctx.globalCompositeOperation = 'screen'; const la = (0.28 + beat * 0.35 + laser * 0.45) * 0.92;
+      const beam = (ox, oy, tx, ty, c, w) => { const g = ctx.createLinearGradient(ox, oy, tx, ty); g.addColorStop(0, '#fff'); g.addColorStop(0.22, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.strokeStyle = g; ctx.lineWidth = w; ctx.globalAlpha = la; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(tx, ty); ctx.stroke(); };
+      const swL = Math.sin(t * 2.1) * viewW * 0.34, swR = Math.cos(t * 2.1) * viewW * 0.34;
+      beam(lH.x, lH.y, viewW * 0.22 + swL, viewH, acc, 4 + beat * 5); beam(rH.x, rH.y, viewW * 0.78 - swR, viewH, acc, 4 + beat * 5);
+      if (ph >= 2) { beam(cx, headY, cx + Math.sin(t * 3.4) * viewW * 0.48, viewH * 0.85, CYAN, 2.5 + beat * 4); beam(cx, shY + torsoH * 0.42, cx + Math.cos(t * 2.7) * viewW * 0.42, viewH, AMBER, 5 + beat * 6); }
+      ctx.restore();
+    }
+    if (wave > 2) { ctx.save(); ctx.strokeStyle = acc; ctx.globalAlpha = Math.max(0, 1 - wave / (S * 2.4)); ctx.lineWidth = 3 + beat * 4; ctx.beginPath(); ctx.arc(cx, shY + torsoH * 0.38, wave, 0, 6.2832); ctx.stroke(); ctx.restore(); }
+    seg(lHip.x, lHip.y, lK.x, lK.y, S * 0.082, '#0a0d13', acc, sec); seg(lK.x, lK.y, lF.x, lF.y, S * 0.068, '#080b10', '#cbd5e1', null);
+    seg(rHip.x, rHip.y, rK.x, rK.y, S * 0.082, '#0a0d13', acc, sec); seg(rK.x, rK.y, rF.x, rF.y, S * 0.068, '#080b10', '#cbd5e1', null);
+    ctx.save(); ctx.fillStyle = '#0b0e14'; ctx.strokeStyle = acc; ctx.lineWidth = Math.max(1.4, S * 0.008); ctx.shadowColor = acc; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.moveTo(cx - hipW * 1.15, hipY - S * 0.05); ctx.lineTo(cx + hipW * 1.15, hipY - S * 0.05); ctx.lineTo(cx + hipW * 0.75, hipY + S * 0.07); ctx.lineTo(cx - hipW * 0.75, hipY + S * 0.07); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const po2 = po.chest * S * 0.045;
+    ctx.beginPath(); ctx.moveTo(cx - po2 - S * 0.02, shY + S * 0.02); ctx.lineTo(cx - shW * 0.95 - po2, shY + S * 0.01); ctx.lineTo(cx - hipW * 1.05 - po2 * 0.5, hipY - S * 0.06); ctx.lineTo(cx - po2 - S * 0.02, hipY - S * 0.06); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + po2 + S * 0.02, shY + S * 0.02); ctx.lineTo(cx + shW * 0.95 + po2, shY + S * 0.01); ctx.lineTo(cx + hipW * 1.05 + po2 * 0.5, hipY - S * 0.06); ctx.lineTo(cx + po2 + S * 0.02, hipY - S * 0.06); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = Math.max(1, S * 0.005);
+    for (let i = 0; i < 3; i++) { const ry = shY + torsoH * (0.58 + i * 0.11), rw = S * (0.11 - i * 0.015); ctx.beginPath(); ctx.moveTo(cx - rw - po2 * 0.5, ry); ctx.lineTo(cx + rw + po2 * 0.5, ry); ctx.stroke(); }
+    ctx.restore();
+    const cY = shY + torsoH * 0.36, cR = S * (0.048 + po.core * 0.026), cg = ctx.createRadialGradient(cx, cY, 2, cx, cY, cR * 2.1); cg.addColorStop(0, '#fff'); cg.addColorStop(0.32, acc); cg.addColorStop(0.7, sec); cg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx, cY, cR * 2.1, 0, 6.2832); ctx.fill();
+    seg(lS.x, lS.y, lE.x, lE.y, S * 0.066, '#0b0e14', '#e2e8f0', acc); seg(lE.x, lE.y, lH.x, lH.y, S * 0.052, '#080b10', acc, acc);
+    seg(rS.x, rS.y, rE.x, rE.y, S * 0.066, '#0b0e14', '#e2e8f0', acc); seg(rE.x, rE.y, rH.x, rH.y, S * 0.052, '#080b10', acc, acc);
+    joint(lS.x, lS.y, S * 0.044, acc); joint(rS.x, rS.y, S * 0.044, acc); joint(lE.x, lE.y, S * 0.032, acc); joint(rE.x, rE.y, S * 0.032, acc); joint(lK.x, lK.y, S * 0.036, acc); joint(rK.x, rK.y, S * 0.036, acc);
+    [lH, rH].forEach(h => { ctx.save(); ctx.shadowColor = acc; ctx.shadowBlur = 22; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(h.x, h.y, S * (0.028 + beat * 0.015), 0, 6.2832); ctx.fill(); ctx.restore(); });
+    ctx.save(); ctx.translate(cx, headY); ctx.rotate(po.headTilt); ctx.fillStyle = '#090c12'; ctx.fillRect(-S * 0.032, S * 0.04, S * 0.064, S * 0.08);
+    ctx.shadowColor = acc; ctx.shadowBlur = 16; ctx.fillStyle = '#0a0e16'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = Math.max(1.4, S * 0.008); ctx.beginPath(); ctx.ellipse(0, 0, S * 0.068, S * 0.092, 0, 0, 6.2832); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = acc; ctx.shadowBlur = 18 * po.visor; ctx.fillRect(-S * 0.048, -S * 0.016, S * 0.096, S * 0.024); ctx.restore();
+  }
+
+  function drawBackground(now) {
+    tick(now);
+    const cfg = getActiveCamParams(), W = viewW, H = viewH, hz = H * cfg.horizonYRatio, t = now * 0.001, beat = pulseScale, prog = progress(), ph = phase;
+    const sky = ctx.createLinearGradient(0, 0, 0, hz + 30); sky.addColorStop(0, '#020204'); sky.addColorStop(0.55, ph >= 1 ? '#140808' : '#050a12'); sky.addColorStop(1, ph >= 1 ? '#36130b' : '#0b2234'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    const refC = ph === 0 ? 'rgba(34,211,238,' : 'rgba(255,138,43,';
+    const fl = nxFloor({
+      side: '#020204', goal: `${refC}${0.5 + beat * 0.3})`, goalLine: '#fff', grid: `${refC}0.20)`, rail: ph === 0 ? CYAN : AMBER, slip: 'rgba(34,211,238,0.30)', sticky: 'rgba(255,154,46,0.30)', labelCol: ph === 0 ? CYAN : AMBER, label: m => `▲ ÆDEN ${m}m`,
+      tile: (r, c, ch) => { const g = beat * 9 + pyro * 14; return ph >= 1 ? `rgb(${((ch ? 26 : 17) + g) | 0},${((ch ? 12 : 8) + g * 0.4) | 0},${(ch ? 10 : 7)})` : `rgb(${ch ? 6 : 4},${((ch ? 22 : 14) + g * 0.6) | 0},${((ch ? 36 : 26) + g) | 0})`; }
+    });
+    const rg = ctx.createRadialGradient(W * 0.5, hz + 8, 12, W * 0.5, hz + (H - hz) * 0.45, W * 0.48); rg.addColorStop(0, `${refC}${0.12 + beat * 0.12 + pyro * 0.2})`); rg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = rg; ctx.fillRect(0, hz, W, H - hz);
+    const sB = GOAL_ROW - 2.2, dz = 38;
+    nxPoly([nxQ(-2.2, sB, dz), nxQ(COLS + 2.2, sB, dz), nxQ(COLS + 2.2, GOAL_ROW, dz), nxQ(-2.2, GOAL_ROW, dz)]); ctx.fillStyle = '#05060a'; ctx.fill();
+    ctx.strokeStyle = ph >= 1 ? 'rgba(255,160,70,0.7)' : 'rgba(56,224,255,0.65)'; ctx.lineWidth = 2.6; nxLine(nxQ(-2.2, GOAL_ROW, dz), nxQ(COLS + 2.2, GOAL_ROW, dz));
+    const mBL = nxQ(-1.2, sB, dz), mBR = nxQ(COLS + 1.2, sB, dz), mTL = nxQ(-1.2, sB, 360), mTR = nxQ(COLS + 1.2, sB, 360);
+    const cx = (mBL.x + mBR.x) * 0.5, sW = mBR.x - mBL.x, sH = mBL.y - mTL.y, sY = mTL.y, base = mBL.y, colW = Math.max(14, sW * 0.07);
+    [mTL.x - colW * 0.2, mTR.x - colW * 0.8].forEach(px => { ctx.fillStyle = '#07080c'; ctx.strokeStyle = ph >= 1 ? 'rgba(255,160,70,0.35)' : 'rgba(56,224,255,0.32)'; ctx.lineWidth = 1.5; ctx.fillRect(px, sY - 12, colW, sH + 18); ctx.strokeRect(px, sY - 12, colW, sH + 18); });
+    nxPoly([mTL, mTR, mBR, mBL]); ctx.fillStyle = 'rgba(3,5,10,0.92)'; ctx.fill();
+    const ringR = Math.min(sW, sH) * (0.44 + beat * 0.035), ringY = sY + sH * 0.48, ringC = ph === 0 ? CYAN : AMBER;
+    ctx.save(); ctx.shadowColor = ringC; ctx.shadowBlur = 28 + beat * 24; ctx.strokeStyle = ringC; ctx.lineWidth = 3 + beat * 3.5; ctx.beginPath(); ctx.arc(cx, ringY, ringR, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([14, 18]); ctx.beginPath(); ctx.arc(cx, ringY, ringR * 1.12, t * 0.45, t * 0.45 + 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    sparks.forEach(s => { const sy = sY + sH * (1 - ((s.ny + t * s.sp) % 1)); ctx.fillStyle = s.cyan ? CYAN : AMBER; ctx.globalAlpha = s.a * (0.45 + beat * 0.55); ctx.beginPath(); ctx.arc(cx + s.nx * sW * 0.5, sy, s.size, 0, 6.2832); ctx.fill(); });
+    ctx.globalAlpha = 1;
+    humanoid(t, cx, base, sH * 0.96);
+    const fp = (pyro + (ph >= 1 ? beat * 0.55 : 0)) * 0.95;
+    if (fp > 0.08) {
+      [-0.48, -0.30, 0.30, 0.48].forEach(k => {
+        const fx = cx + sW * k, fh = (55 + fp * 195) * (0.85 + Math.random() * 0.3) * Math.max(0.6, sH / 340), fw = (18 + fp * 30) * Math.max(0.6, sH / 340);
+        const g = ctx.createLinearGradient(fx, base, fx, base - fh); g.addColorStop(0, '#fff7ed'); g.addColorStop(0.28, AMBER); g.addColorStop(0.7, CRIMSON); g.addColorStop(1, 'rgba(220,38,38,0)'); ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(fx - fw * 0.5, base + 4); ctx.quadraticCurveTo(fx - fw * 0.85, base - fh * 0.45, fx, base - fh); ctx.quadraticCurveTo(fx + fw * 0.85, base - fh * 0.45, fx + fw * 0.5, base + 4); ctx.closePath(); ctx.fill();
+      });
+    }
+    nxSideCrowd(now, [-3.2, -2.1, -1.1, -0.5, COLS + 0.5, COLS + 1.1, COLS + 2.1, COLS + 3.2], fl.minRow, fl.maxRow, [AMBER, CYAN, '#f8fafc'], beat);
+  }
+  function drawFront(now) {
+    const t = now * 0.001;
+    ctx.save();
+    fog.forEach(f => {
+      const p = nxQ(f.col + Math.sin(t * 0.3 + f.ph) * 0.4, f.row, f.z); if (p.scale < 0.2 || p.y < 0 || p.y > viewH) return;
+      const r = Math.min(180, f.size * p.scale * 1.6), a = f.a * 0.72 * 1.6, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      g.addColorStop(0, phase === 0 ? `rgba(125,225,255,${a})` : `rgba(255,200,160,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill();
+    });
+    ctx.restore();
+  }
+  return { reset, onBeat, drawBackground, drawFront };
+});
+
+registerStage('outworld_mothership', () => ({ drawBackground: (now) => OutShipFX.drawBackground(now), drawFront: (now) => OutShipFX.drawFront(now), onBeat: () => OutShipFX.onBeat(), reset: () => OutShipFX.reset() }));
+registerStage('overpass', () => ({ drawBackground: (now) => OverpassFX.drawBackground(now), drawFront: (now) => OverpassFX.drawFront(now), onBeat: () => OverpassFX.onBeat(), reset: () => OverpassFX.reset() }));
+registerStage('afterlife_original', () => ({ drawBackground: (now) => AfterlifeOrigFX.drawBackground(now), drawFront: (now) => AfterlifeOrigFX.drawFront(now), onBeat: () => AfterlifeOrigFX.onBeat(), reset: () => AfterlifeOrigFX.reset() }));
+registerStage('chained_man', () => ({ drawBackground: (now) => ChainedManFX.drawBackground(now), drawFront: (now) => ChainedManFX.drawFront(now), onBeat: () => ChainedManFX.onBeat(), reset: () => ChainedManFX.reset() }));
 
 
 /* ===== FINALE: la lógica vive aquí dentro para ver las variables del motor (player, ctx, stage...) ===== */
