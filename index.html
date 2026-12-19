@@ -6116,11 +6116,10 @@ if (flipX) ctx.scale(-1, 1);
 const prevSmooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
 ctx.drawImage(sf.img, sf.sx, sf.sy, sf.sw, sf.sh, -spSize / 2, -spSize / 2, spSize, spSize);
 ctx.imageSmoothingEnabled = prevSmooth; ctx.restore();
-worldTag(px, py, 'YOU', '#ff9e00');
 } else {
 drawProportionedHuman25D(px, py + cellW * 0.3, (cellW * 1.3 / 76), { archetype: 'player',
 palette: { top: '#181b24', bottom: '#0d0f14', accent: stage.primary, skin: '#f1c27d', hair: '#1e293b' },
-bounce: player.danceAnim * 8, sway: danceSwing * 0.3, pose: player.dancePose, isPlayer: true, label: 'YOU' });
+bounce: player.danceAnim * 8, sway: danceSwing * 0.3, pose: player.dancePose, isPlayer: true });
 }
 ctx.restore();
 drawStatusSymbols(px, py, now);
@@ -6487,7 +6486,6 @@ const _p = P(g.visualCol + 0.5, g.row + 0.5); setS(_p); const cx = _p.x, cy = _p
 if (!SPRITES.drawNpc('guards', cx, cy, npcSize(), npcVariant(g.row, 0), g.dir > 0 ? 'right' : 'left')) {
 drawFallbackHuman(cx, cy, '#ff2a55', 'guard');
 }
-worldTag(cx, cy, 'SECURITY', '#ff5a4a');
 });
 cellW = _cw0; cellH = _ch0;
 // (pendientes de versión 2.5D: drawTutorialWall, drawTutorialGuides, drawSecretRoomSign)
