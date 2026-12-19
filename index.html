@@ -1659,6 +1659,7 @@ Reach the <strong>Front Row (50m)</strong> on the beat while managing <strong>Hy
 <button type="button" class="npc-config-trigger" id="replayTutorialBtn" style="grid-column: 1 / -1;">🎓 Replay Tutorial</button>
 <button type="button" class="npc-config-trigger" id="strobeToggleBtn" style="grid-column: 1 / -1;">⚡ Strobe: ON</button>
 <button type="button" class="npc-config-trigger" id="kickModeToggleBtn" style="grid-column: 1 / -1;">🥁 Player Kick: ON</button>
+<button type="button" class="npc-config-trigger" id="stepSfxToggleBtn" style="grid-column: 1 / -1;">🔔 Step Sound: OFF</button>
 <label class="cam-slider" style="grid-column: 1 / -1;"><span>📷 CAMERA HEIGHT <b id="camHeightVal"></b></span><input type="range" id="camHeightSlider" min="0" max="1" step="0.01" value="0"></label>
 <label class="cam-slider" style="grid-column: 1 / -1;"><span>🔍 PLAYER ZOOM <b id="camZoomVal"></b></span><input type="range" id="camZoomSlider" min="1" max="2" step="0.01" value="1.46"></label>
 <label class="cam-slider" style="grid-column: 1 / -1;"><span>🌅 HORIZON HEIGHT <b id="camHorizonVal"></b></span><input type="range" id="camHorizonSlider" min="0.05" max="0.4" step="0.01" value="0.4"></label>
@@ -2001,7 +2002,7 @@ const SONG_FRACS = [['intro', 0.14], ['build', 0.07], ['drop', 0.25], ['break', 
 const audio = {
 ctx: null, step16: 0, nextNoteTime: 0, timerId: null, bar: -1, song: null, songBpm: 0,
 samples: {}, requested: {}, loadedCount: 0,
-playerKick: true, beatN: 0, lastInputBeat: Infinity,
+playerKick: true, stepSfx: false, beatN: 0, lastInputBeat: Infinity,
 init() {
 if (!this.ctx) {
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -5016,7 +5017,7 @@ showToast('FEET UNSTUCK!', '#a3ff12');
 updateHUD();
 return;
 }
-audio.playSfx(true, slowSubstance ? 0.82 : (isPerfect ? 1.22 : 1.0));
+if (audio.stepSfx) audio.playSfx(true, slowSubstance ? 0.82 : (isPerfect ? 1.22 : 1.0));
 if (type === 'tap') {
 spawnShockwave(player.col, player.row, isPerfect ? '#fee440' : stage.primary);
 if (isPerfect) spawnParticles(player.col, player.row, '#fee440', 10);
@@ -6494,6 +6495,7 @@ drawScreenTint(now);
 renderBeatBar(now);
 requestAnimationFrame(render);
 }
+(function(){ const b = document.getElementById('stepSfxToggleBtn'); let on = false; try { on = localStorage.getItem('rotc_step_sfx') === '1'; } catch (e) {} audio.stepSfx = on; const sync = () => { b.textContent = '🔔 Step Sound: ' + (audio.stepSfx ? 'ON' : 'OFF'); }; b.addEventListener('click', () => { audio.stepSfx = !audio.stepSfx; try { localStorage.setItem('rotc_step_sfx', audio.stepSfx ? '1' : '0'); } catch (e) {} sync(); }); sync(); })();
 (function(){ const b = document.getElementById('kickModeToggleBtn'); let on = true; try { on = localStorage.getItem('rotc_player_kick') !== '0'; } catch (e) {} audio.playerKick = on; const sync = () => { b.textContent = '🥁 Player Kick: ' + (audio.playerKick ? 'ON' : 'OFF'); }; b.addEventListener('click', () => { audio.playerKick = !audio.playerKick; try { localStorage.setItem('rotc_player_kick', audio.playerKick ? '1' : '0'); } catch (e) {} sync(); }); sync(); })();
 (function(){ const b = document.getElementById('strobeToggleBtn'); const sync = () => { b.textContent = '⚡ Strobe: ' + (STAGE_API.OUTWORLD.strobe ? 'ON' : 'OFF'); }; b.addEventListener('click', () => { STAGE_API.OUTWORLD.strobe = !STAGE_API.OUTWORLD.strobe; try { localStorage.setItem('outworld_strobe', STAGE_API.OUTWORLD.strobe ? '1' : '0'); } catch (e) {} sync(); }); sync(); })();
 
