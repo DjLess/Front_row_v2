@@ -1677,6 +1677,11 @@ Reach the <strong>Front Row (50m)</strong> on the beat while managing <strong>Hy
 </div>
 <script src="manifest.js"></script>
 <script src="zones.js"></script>
+<script src="zones_act1.js"></script>
+<script src="zones_act2.js"></script>
+<script src="zones_act3.js"></script>
+<script src="zones_act4.js"></script>
+<script src="zones_act5.js"></script>
 <script src="character_generator.js"></script>
 <script src="player_anims.js"></script>
 <script src="accessories.js"></script>
@@ -1896,7 +1901,7 @@ hubState.tutorialWaterDone = d.tutorialWaterDone === true;
 loadHub();
 const LEVEL_SECONDS = 90;
 // Zones, levels, songs, NPCs and difficulty now live in zones.js (global ZONES).
-if (typeof ZONES === 'undefined') { alert('zones.js not found. Place it next to index.html.'); }
+if (typeof ZONES === 'undefined' || !ZONES.length) { alert('zones.js / zones_act1.js … zones_act5.js not found. Place them next to index.html.'); }
 const HUB_THEME = {
 id: 'hub',
 name: 'BACKSTAGE HUB',
