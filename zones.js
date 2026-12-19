@@ -4622,48 +4622,34 @@ function drawFinaleOverlay(now) {
     ctx.fillText('FINALE', (a.x + b.x) / 2, a.y - 6 * a.scale);
   }
 
-  /* 2) Barrera de energía */
+  /* 2) Barrera (versión ligera): una franja plana en el suelo + una línea, SOLO cuando el jugador está cerca.
+        Sin muro alto, sin degradados, sin sombras: el mapa queda despejado y casi no consume recursos. */
   const openT = f.barrierUp ? 0 : clamp01((now - f.openAt) / 650);
   if (f.barrierUp || (f.openAt && openT < 1)) {
-    const prog = (f.mode === 'bassWall' && f.w) ? clamp01(f.w.dodged / Math.max(1, f.w.req)) : (c.challenge ? clamp01(f.hits / c.required) : (f.phase === 'wait' ? 1 - f.wait / c.barrierBeats : 0));
-    const A = (1 - 0.55 * prog) * (1 - openT);
-    const col = openT > 0 ? '#00f5d4' : '#ff2a55';
-    quad(0, B, COLS, B + 1);
-    ctx.fillStyle = srRgba(col, (0.14 + 0.10 * pulse) * (1 - openT));
-    ctx.fill();
-    const L = P(0, B + 0.5), R = P(COLS, B + 0.5);
-    const hPx = 190 * L.scale * (1 - openT * openT);
-    const grad = ctx.createLinearGradient(0, L.y - hPx, 0, L.y);
-    grad.addColorStop(0, srRgba(col, 0));
-    grad.addColorStop(0.55, srRgba(col, 0.28 * A));
-    grad.addColorStop(1, srRgba(col, 0.55 * A));
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.moveTo(L.x, L.y); ctx.lineTo(R.x, R.y); ctx.lineTo(R.x, R.y - hPx); ctx.lineTo(L.x, L.y - hPx); ctx.closePath(); ctx.fill();
-    ctx.shadowBlur = 12 * L.scale; ctx.shadowColor = col;
-    ctx.strokeStyle = srRgba(col, 0.75 * A);
-    ctx.lineWidth = Math.max(1.5, 2.6 * L.scale);
-    for (let cc = 0; cc <= COLS; cc++) { const p = P(cc, B + 0.5); line(p.x, p.y, p.x, p.y - hPx); }
-    for (let k = 0; k < 3; k++) {
-      const y = L.y - hPx * ((now * 0.0005 + k / 3) % 1);
-      ctx.strokeStyle = srRgba(col, 0.45 * A);
-      line(L.x, y, R.x, y);
-    }
-    ctx.strokeStyle = srRgba(col, 0.95 * A); ctx.lineWidth = Math.max(2, 3.4 * L.scale);
-    line(L.x, L.y - hPx, R.x, R.y - hPx);
-    ctx.shadowBlur = 0;
-    let label = '';
-    if (f.barrierUp) {
-      label = f.phase === 'running' ? `HITS ${f.hits}/${c.required}  •  STEP ${Math.min(f.slotIdx, c.steps)}/${c.steps}`
-        : f.phase === 'ready' ? 'GET READY'
-        : f.phase === 'wait' ? `OPENS IN ${f.wait}`
-        : '🔒 LOCKED';
-    }
-    if (f.mode === 'bassWall' && f.w && f.barrierUp && f.phase === 'running') label = finaleWallLabel(f);
-    if (label) {
-      ctx.fillStyle = srRgba('#ffffff', 0.92 * (1 - openT));
-      ctx.font = `900 ${Math.max(11, 15 * L.scale)}px system-ui`;
-      ctx.textAlign = 'center';
-      ctx.fillText(label, (L.x + R.x) / 2, L.y - hPx - 8 * L.scale);
+    const near = clamp01((8 - (player.row - B)) / 5);        // 1 a ≤3 filas de la barrera, 0 a ≥8 filas
+    const A = near * (1 - openT);
+    if (A > 0.02) {
+      const col = openT > 0 ? '#00f5d4' : '#ff2a55';
+      quad(0, B, COLS, B + 1);
+      ctx.fillStyle = srRgba(col, 0.16 * A); ctx.fill();
+      const L = P(0, B + 0.5), R = P(COLS, B + 0.5);
+      ctx.strokeStyle = srRgba(col, 0.7 * A);
+      ctx.lineWidth = Math.max(1.5, 2.4 * L.scale);
+      line(L.x, L.y, R.x, R.y);
+      let label = '';
+      if (f.barrierUp) {
+        label = f.phase === 'running' ? `HITS ${f.hits}/${c.required}  •  STEP ${Math.min(f.slotIdx, c.steps)}/${c.steps}`
+          : f.phase === 'ready' ? 'GET READY'
+          : f.phase === 'wait' ? `OPENS IN ${f.wait}`
+          : '🔒 LOCKED';
+      }
+      if (f.mode === 'bassWall' && f.w && f.barrierUp && f.phase === 'running') label = finaleWallLabel(f);
+      if (label) {
+        ctx.fillStyle = srRgba('#ffffff', 0.9 * A);
+        ctx.font = `900 ${Math.max(11, 15 * L.scale)}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.fillText(label, (L.x + R.x) / 2, L.y - 10 * L.scale);
+      }
     }
   }
 
