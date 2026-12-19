@@ -102,6 +102,29 @@ registerAct({
         difficulty: { scale: 1.25, tolerance: 0.72, perfect: 0.25 },
         npcs: allNpcs(),
         npcScale: { rows: 0.95, density: 1.0 }
+      },
+      {
+        id: 'outworld', name: 'OUTWORLD', fullName: '5. Outworld',
+        renderer: 'outworld',
+        bpm: 140, halfTime: false,
+        primary: '#eaf6ff', secondary: '#7cc8ff', accent: '#ff3d2e', bg: '#04070d',
+        floorA: [60, 72, 92], floorB: [36, 44, 60],
+        musicKey: 'z5_l1', musicAlias: ['outworld'],
+        music: {
+          bass: [0,0,33,0, 0,0,33,0, 0,0,33,0, 0,0,36,33],
+          bassWave: 'sawtooth', cut: 320, cutAccent: 140, q: 6, decay: 0.2, gain: 0.2,
+          lead: [57,0,0,0, 0,0,60,0, 0,0,0,0, 58,0,0,0],
+          leadWave: 'sawtooth', leadVol: 0.05, leadDur: 0.12, leadCut: 1800,
+          hats: [0.04,0,0.1,0, 0.04,0,0.1,0, 0.04,0,0.1,0, 0.04,0,0.1,0.05], clap: [4, 12]
+        },
+        difficulty: { scale: 1.1, tolerance: 0.82, perfect: 0.29 },
+        npcs: {
+          subwoofers: true, festivalDancers: { density: 45 }, quietNpcs: { density: 10 }, friendTrains: true,
+          friendRows: true, guards: true, danceCouples: true, moshPits: true, fanDancers: true,
+          cameraNpcs: true, totemHolders: true, poiSpinners: true, spaceSnatchers: true, drinkNpcs: true,
+          backToBackDuos: true, bucketCrews: true, mirrorNpcs: true, singer: true
+        },
+        npcScale: { rows: 1.0, density: 1.0 }
       }
   ]
 }, function () {
@@ -285,3 +308,4 @@ registerAct({
   });
   registerStage('bunker', () => ({ drawBackground: (n) => BunkerFX.drawBackground(n), drawFront: (n) => BunkerFX.drawFront(n), onBeat: () => BunkerFX.onBeat(), reset: () => BunkerFX.reset() }));
 });
+```[cite: 1, 2]
