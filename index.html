@@ -1663,6 +1663,7 @@ Reach the <strong>Front Row (50m)</strong> on the beat while managing <strong>Hy
 <label class="cam-slider" style="grid-column: 1 / -1;"><span>📷 CAMERA HEIGHT <b id="camHeightVal"></b></span><input type="range" id="camHeightSlider" min="0" max="1" step="0.01" value="0"></label>
 <label class="cam-slider" style="grid-column: 1 / -1;"><span>🔍 PLAYER ZOOM <b id="camZoomVal"></b></span><input type="range" id="camZoomSlider" min="1" max="2" step="0.01" value="1.46"></label>
 <label class="cam-slider" style="grid-column: 1 / -1;"><span>🌅 HORIZON HEIGHT <b id="camHorizonVal"></b></span><input type="range" id="camHorizonSlider" min="0.05" max="0.4" step="0.01" value="0.4"></label>
+<label class="cam-slider" style="grid-column: 1 / -1;"><span>🏟️ RENDER DISTANCE <b id="camDepthVal"></b></span><input type="range" id="camDepthSlider" min="12" max="58" step="1" value="58"></label>
 </div>
 </div>
 </div>
@@ -2350,12 +2351,15 @@ resizeCanvas();
 const CAM_STD = { horizonYRatio: 0.21, groundYRatio: 0.90, nearHalfWidthRatio: 0.45, farHalfWidthRatio: 0.145, visibleDepthRows: 15.5, playerOffsetFromCam: 2.3, k: 0.135 };
 const CAM_AERIAL = { horizonYRatio: 0.10, groundYRatio: 0.95, nearHalfWidthRatio: 0.35, farHalfWidthRatio: 0.21, visibleDepthRows: 34.0, playerOffsetFromCam: 6.5 };
 let aerialBlend = 0;
-const camPrefs = { height: 0, horizon: 0.4, zoom: 1.46 };
+const camPrefs = { height: 0, horizon: 0.4, zoom: 1.46, depth: 58 };
 try { Object.assign(camPrefs, JSON.parse(localStorage.getItem('rotc_cam_v2') || '{}')); } catch (e) {}
 function applyCamPrefs() {
 const h = Math.max(0, Math.min(1, +camPrefs.height || 0));
 CAM_STD.horizonYRatio = Math.max(0.05, Math.min(0.4, +camPrefs.horizon || 0.21));
-CAM_STD.k = 0.22 - 0.17 * h; CAM_STD.visibleDepthRows = 11 + 9 * h; CAM_STD.farHalfWidthRatio = 0.08 + 0.13 * h;
+const D0 = 11 + 9 * h, k0 = 0.22 - 0.17 * h; // alcance y curvatura originales de la cámara
+// Render distance: se amplía el alcance de la cámara (hasta toda la pista) y se recalcula k para que el espaciado de las filas cercanas al jugador no cambie
+const D = Math.max(D0, Math.min(TOTAL_ROWS + 2, +camPrefs.depth || D0));
+CAM_STD.visibleDepthRows = D; CAM_STD.k = k0 + 1 / D0 - 1 / D; CAM_STD.farHalfWidthRatio = 0.08 + 0.13 * h;
 }
 applyCamPrefs();
 (function initCamSliders() {
@@ -2375,6 +2379,14 @@ if (!zs) return;
 zs.value = camPrefs.zoom;
 const sync = () => { zv.textContent = (+camPrefs.zoom).toFixed(2) + 'x'; };
 zs.addEventListener('input', () => { camPrefs.zoom = +zs.value; sync(); try { localStorage.setItem('rotc_cam_v2', JSON.stringify(camPrefs)); } catch (e) {} });
+sync();
+})();
+(function initDepthSlider() {
+const ds = document.getElementById('camDepthSlider'), dv = document.getElementById('camDepthVal');
+if (!ds) return;
+ds.value = camPrefs.depth;
+const sync = () => { dv.textContent = (+camPrefs.depth >= TOTAL_ROWS) ? 'FULL' : Math.round(camPrefs.depth) + ' rows'; };
+ds.addEventListener('input', () => { camPrefs.depth = +ds.value; applyCamPrefs(); sync(); try { localStorage.setItem('rotc_cam_v2', JSON.stringify(camPrefs)); } catch (e) {} });
 sync();
 })();
 function lerp25(a, b, t) { return a + (b - a) * t; }
